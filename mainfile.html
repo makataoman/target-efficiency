@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUTBOUND TRACKER · Shift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+  :root{
+    --bg: #14171d; --panel: #1d222b; --panel-2: #242a35; --line: #323a48;
+    --text: #edeff3; --muted: #8b93a3; --accent: #4c8bf5;
+    --red: #e5484d; --yellow: #e8a33d; --green: #38c793; --radius: 8px;
+    color-scheme: dark;
+  }
+  body[data-theme="light"]{
+    color-scheme: light;
+    --bg:#f3f5f8; --panel:#ffffff; --panel-2:#edf1f6; --line:#d6dce5;
+    --text:#202735; --muted:#687386; --accent:#2869d8;
+    --red:#d9363e; --yellow:#b87908; --green:#16845d;
+  }
+  body[data-theme="light"] tbody tr:hover{background:rgba(20,35,60,.045);}
+  body[data-theme="light"] .sort-toolbar{
+    background:linear-gradient(135deg,#fff,#f0f4fa);
+    border-color:var(--line);
+  }
+  body[data-theme="light"] .sort-heading{color:var(--text);}
+  body[data-theme="light"] .sort-field label{color:var(--muted);}
+  body[data-theme="light"] .sort-field select,
+  body[data-theme="light"] .sort-direction{
+    background:#fff;border-color:var(--line);color:var(--text);
+  }
+  body[data-theme="light"] .sort-btn{color:var(--muted);}
+  body[data-theme="light"] .sort-btn:hover{color:var(--text);background:#e7edf7;}
+  body[data-theme="light"] .sort-btn.active{background:#dbe8ff;border-color:var(--accent);color:#17458e;}
+  body[data-theme="light"] .mode-toggle button.active{color:#fff;}
+  body[data-theme="light"] .toast{box-shadow:0 8px 24px rgba(20,35,60,.14);}
+  body[data-theme="light"] .drop-zone.drag{background:#edf4ff;}
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:'IBM Plex Sans', sans-serif; -webkit-font-smoothing:antialiased; }
+  .mono{ font-family:'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  h1,h2,h3{ font-family:'Oswald', sans-serif; letter-spacing:.02em; margin:0; text-transform:uppercase; }
+  header{ display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:20; flex-wrap:wrap; gap:10px; }
+  header .brand{ display:flex; align-items:center; gap:10px; }
+  header .brand .dot{ width:10px;height:10px;border-radius:2px; background:var(--accent); }
+  header h1{ font-size:20px; }
+  header .brand small{ display:block; color:var(--muted); font-size:11px; letter-spacing:.08em; font-family:'IBM Plex Sans'; text-transform:none; }
+  nav.tabs{ display:flex; gap:4px; padding:0 20px; background:var(--panel); border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav.tabs button{ background:none; border:none; color:var(--muted); padding:12px 16px; font-size:13px; font-family:'IBM Plex Sans'; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav.tabs button.active{ color:var(--text); border-bottom-color:var(--accent); }
+  nav.tabs button:hover{ color:var(--text); }
+  main{ padding:20px; max-width:1320px; margin:0 auto; }
+  .tab-panel{ display:none; } .tab-panel.active{ display:block; }
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px; }
+  .panel h2{ font-size:15px; color:var(--text); margin-bottom:12px; }
+  .panel h3{ font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600; }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .field{ display:flex; flex-direction:column; gap:4px; min-width:110px; }
+  .field label{ font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.03em; }
+  input, select{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:8px 10px; border-radius:6px; font-size:13px; font-family:'IBM Plex Sans'; }
+  input:focus, select:focus{ outline:none; border-color:var(--accent); }
+  input[type=number]{ font-family:'IBM Plex Mono'; }
+  button.btn{ background:var(--accent); color:#0b1220; border:none; padding:9px 16px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; font-family:'IBM Plex Sans'; }
+  button.btn:hover{ filter:brightness(1.08); }
+  button.btn.ghost{ background:transparent; border:1px solid var(--line); color:var(--text); }
+  button.btn.danger{ background:var(--red); color:#1a0a0a; }
+  button.btn:disabled{ opacity:.5; cursor:default; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; padding:8px 10px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--line); font-weight:600; }
+  td{ padding:7px 10px; border-bottom:1px solid var(--line); }
+  tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:rgba(255,255,255,0.02); }
+  tr.zero-row td{ color:var(--muted); }
+  tr.hour-head td{ background:var(--panel-2); font-family:'Oswald',sans-serif; letter-spacing:.04em; text-transform:uppercase; font-size:12px; color:var(--text); padding:9px 10px; border-bottom:1px solid var(--line); }
+  .badge{ display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; background:var(--panel-2); color:var(--muted); }
+  .badge.sp{ background:rgba(229,72,77,.18); color:#ff8f92; }
+  .cell-rate{ font-family:'IBM Plex Mono'; font-weight:600; padding:3px 10px; border-radius:5px; display:inline-block; min-width:52px; text-align:center; }
+  .drop-zone{ border:2px dashed var(--line); border-radius:8px; padding:26px; text-align:center; color:var(--muted); font-size:13px; cursor:pointer; }
+  .drop-zone.drag{ border-color:var(--accent); color:var(--text); }
+  .hint{ font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .summary-strip{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  /* live "right now" panel */
+  .live-counts{ display:flex; gap:8px; flex-wrap:wrap; }
+  .live-chip{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
+  .live-chip .d{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .st-work .d{ background:var(--green); } .st-pause .d{ background:var(--yellow); } .st-stop .d{ background:var(--red); }
+  .live-scroll{ max-height:320px; overflow:auto; }
+  .live-meta{ font-size:12px; color:var(--muted); padding:4px 0 8px; }
+  .live-meta b{ color:var(--text); }
+  #liveDetails summary .live-counts{ margin-left:auto; }
+  .live-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .live-table th{ position:sticky; top:0; background:var(--panel-2); text-align:left; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; padding:7px 14px; border-bottom:1px solid var(--line); }
+  .live-table td{ padding:6px 14px; border-top:1px solid var(--line); white-space:nowrap; }
+  .live-table td.r, .live-table th.r{ text-align:right; font-family:'IBM Plex Mono'; }
+  .live-table tr.st-stop td.idle{ color:var(--red); font-weight:600; }
+  .live-table tr.st-pause td.idle{ color:var(--yellow); font-weight:600; }
+  .stale-warn{ color:var(--yellow); font-weight:600; }
+  .stat{ background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:120px; }
+  .stat .num{ font-family:'IBM Plex Mono'; font-size:22px; font-weight:600; }
+  .stat .lbl{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .legend{ display:flex; align-items:center; gap:14px; font-size:11px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .legend .sw{ width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-2px; }
+  .empty-state{ color:var(--muted); font-size:13px; padding:24px; text-align:center; }
+  .zone-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:6px; margin-top:10px; }
+  .zone-chip{ display:flex; align-items:center; gap:6px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:12px; font-family:'IBM Plex Mono'; }
+  .zone-chip input{ margin:0; }
+  .gap-line{ color:var(--red); font-size:11px; margin-top:2px; }
+  .import-log{ margin-top:12px; font-size:12.5px; color:var(--muted); }
+  .import-log b{ color:var(--text); }
+  .batch-list{ margin-top:14px; border:1px solid var(--line); border-radius:8px; background:var(--panel-2); }
+  .batch-list .batch-head{ display:flex; justify-content:space-between; align-items:center; padding:8px 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--line); }
+  .batch-row{ display:flex; align-items:center; gap:10px; padding:7px 12px; font-size:12.5px; border-top:1px solid var(--line); }
+  .batch-row:first-of-type{ border-top:none; }
+  .batch-row .bname{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  .batch-row .bmeta{ color:var(--muted); font-family:'IBM Plex Mono'; font-size:11.5px; white-space:nowrap; }
+  .batch-row button{ background:transparent; border:1px solid var(--line); color:var(--red); border-radius:5px; padding:3px 10px; font-size:12px; cursor:pointer; font-family:'IBM Plex Sans'; }
+  .batch-row button:hover{ border-color:var(--red); }
+  .batch-row button.exp, .batch-head button.exp{ color:var(--text); }
+  .batch-row button.exp:hover, .batch-head button.exp:hover{ border-color:var(--accent); color:var(--accent); }
+  .batch-head button{ background:transparent; border:1px solid var(--line); border-radius:5px; padding:3px 10px; font:600 12px 'IBM Plex Sans',sans-serif; text-transform:none; letter-spacing:0; cursor:pointer; }
+  .batch-row .bacts{ display:inline-flex; gap:6px; }
+  .mode-toggle{ display:flex; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .mode-toggle button{ background:none; border:none; color:var(--muted); padding:8px 14px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:'IBM Plex Sans'; }
+  .mode-toggle button.active{ background:var(--accent); color:#0b1220; }
+  .mode-toggle button:not(.active):hover{ color:var(--text); }
+  .toast{ position:fixed; bottom:20px; right:20px; background:var(--panel-2); border:1px solid var(--line); border-left:3px solid var(--green); padding:12px 16px; border-radius:8px; font-size:13px; max-width:340px; z-index:200; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+
+
+  .attendance-panel{margin:14px 0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+  .attendance-dropdown>summary{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;padding:14px;cursor:pointer;list-style:none;font-size:14px;font-weight:700}
+  .attendance-dropdown>summary::-webkit-details-marker{display:none}
+  .attendance-dropdown>summary::before{content:'＋';color:var(--accent);font-weight:700}
+  .attendance-dropdown[open]>summary::before{content:'−'}
+  .attendance-content{padding:0 14px 14px}
+  .attendance-dropdown>summary .attendance-note{margin-left:auto}
+  .attendance-number{display:inline-block;min-width:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .attendance-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .attendance-head h3{margin:0;font-size:14px}
+  .attendance-note{color:var(--muted);font-size:11px}
+  .attendance-scroll{overflow:auto;max-width:100%}
+  table.attendance-table{min-width:600px;font-size:12px}
+  .attendance-table th,.attendance-table td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+  .attendance-table th:first-child,.attendance-table td:first-child{text-align:left;position:sticky;left:0;background:var(--panel-2);z-index:1}
+  .attendance-table .worked{background:rgba(34,197,94,.15);color:var(--green);font-weight:700}
+  .attendance-table .off{color:var(--muted);opacity:.7}
+  .attendance-table .attendance-total{text-align:right;font-family:'IBM Plex Mono',monospace}
+  .operator-expand{background:transparent;border:0;color:var(--text);font:600 12px 'IBM Plex Mono',monospace;cursor:pointer;padding:3px 4px;border-radius:4px;text-align:left}
+  .operator-expand:hover{background:var(--panel-2);color:var(--accent)}
+  .operator-details-row[hidden]{display:none}
+  .operator-details-row td{background:var(--panel);padding:12px 14px;border-bottom:1px solid var(--line)}
+  .operator-details{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel-2)}
+  .operator-details-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px}
+  .operator-hour-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+  .op-hour-chip{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:9px;font-size:12px}
+  .op-gap-summary{color:var(--red);font-weight:600}
+  .op-gap-detail{color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+  .op-hour-chip span,.op-hour-chip small{color:var(--muted)}
+  .op-hour-chip strong{font-family:'IBM Plex Mono',monospace;font-size:14px}
+  .op-hour-chip.has-break{border-color:var(--accent);border-style:dashed}
+  .op-hour-chip small.brk-badge,.brk-badge{color:var(--accent);font-weight:600}
+  .gap-line.brk{color:var(--accent)}
+
+/* Collapsible "Packing stations" panel in Settings */
+.stations-dropdown>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none;user-select:none}
+.stations-dropdown>summary::-webkit-details-marker{display:none}
+.stations-dropdown>summary::before{content:'＋';color:var(--accent);font-weight:700}
+.stations-dropdown[open]>summary::before{content:'−'}
+.stations-dropdown>summary h3{margin:0}
+.stations-dropdown[open]>summary{margin-bottom:8px}
+
+/* UPH badges (colored vs target when a target is set) */
+.uph{font-family:'IBM Plex Mono',monospace;font-weight:600;padding:3px 8px;border-radius:5px;display:inline-block;min-width:44px;text-align:center}
+.uph-good{background:rgba(56,199,147,.18);color:var(--green)}
+.uph-mid{background:rgba(232,163,61,.18);color:var(--yellow)}
+.uph-bad{background:rgba(229,72,77,.18);color:var(--red)}
+/* Collapsible hours in Results */
+.hour-group.collapsed tr:not(.hour-head){display:none}
+tr.hour-head{cursor:pointer;user-select:none}
+tr.hour-head:hover td{color:var(--accent)}
+.hour-caret{display:inline-block;width:18px;color:var(--accent);font-weight:700}
+.hour-meta{margin-left:10px;color:var(--muted);font-family:'IBM Plex Sans',sans-serif;text-transform:none;letter-spacing:0;font-size:12px}
+.hour-controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.hour-actions{float:right;display:inline-flex;gap:6px}
+.hour-actions button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:5px;padding:2px 9px;font:600 11.5px 'IBM Plex Sans',sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}
+.hour-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.hour-actions button.del{color:var(--red)}
+.hour-actions button.del:hover{border-color:var(--red);color:var(--red)}
+.rating-table{width:100%}
+/* Line sub-headers inside an hour */
+tr.line-head td{background:rgba(76,139,245,.08);color:var(--accent);font:600 11.5px 'IBM Plex Mono',monospace;padding:6px 10px;border-bottom:1px solid var(--line)}
+tr.line-head td .hour-meta{font-size:11.5px}
+/* Single-item share */
+.sgl{display:flex;flex-direction:column;gap:3px;min-width:96px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.sgl-bar{height:6px;border-radius:3px;background:rgba(76,139,245,.25);overflow:hidden;display:flex}
+.sgl-bar i{display:block;height:100%;background:var(--accent)}
+.sgl-bar i.m{background:var(--red)}
+.sgl .m-txt{color:var(--red)}
+.sgl small{color:var(--muted);font-size:10.5px}
+.sgl b{font-weight:600}
+/* Parcel type: Single only / Multi only / Mix */
+.ptype{display:inline-block;padding:0 7px;border-radius:10px;font:700 10.5px 'IBM Plex Sans',sans-serif;letter-spacing:.02em;width:max-content}
+.ptype-single{background:rgba(76,139,245,.18);color:var(--accent)}
+.ptype-multi{background:rgba(229,72,77,.16);color:var(--red)}
+.ptype-mix{background:rgba(232,163,61,.18);color:var(--yellow)}
+tr.type-head td{font-family:'IBM Plex Sans',sans-serif}
+tr.type-head.t-single td{background:rgba(76,139,245,.10);color:var(--accent)}
+tr.type-head.t-multi td{background:rgba(229,72,77,.09);color:var(--red)}
+tr.type-head.t-mix td{background:rgba(232,163,61,.10);color:var(--yellow)}
+tr.type-head.t-none td{background:var(--panel-2);color:var(--muted)}
+.tgt-note{color:var(--muted);font-size:10.5px;display:block;margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.attendance-table.rating-table th.l,.attendance-table.rating-table td.l{text-align:left}
+.attendance-table.rating-table th.r,.attendance-table.rating-table td.r{text-align:right;font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.attendance-table.rating-table th.c,.attendance-table.rating-table td.c{text-align:center}
+.attendance-table.rating-table th.r{font-family:inherit}
+.attendance-table.rating-table td.rank{color:var(--muted);width:48px}
+.attendance-table.rating-table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+
+/* Process switch (Packing / Pre-ship) */
+.process-toggle{align-self:center}
+.process-toggle button{padding:5px 12px;font-size:12px}
+
+/* Paste import */
+.paste-zone{margin-top:12px;border:2px dashed var(--line);border-radius:8px;padding:14px 16px}
+.paste-zone:focus-within{border-color:var(--accent)}
+.paste-title{font-weight:600;font-size:13px}
+#pasteInput{min-height:56px;resize:none;text-align:center;font-family:'IBM Plex Sans',sans-serif}
+
+/* Theme picker */
+.theme-wrap{position:relative}
+.theme-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:50;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.theme-pop-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.theme-swatches{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.theme-swatch{aspect-ratio:1;border-radius:6px;border:2px solid var(--line);cursor:pointer;padding:0}
+.theme-swatch.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.theme-custom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:12.5px;color:var(--text)}
+.theme-custom input[type=color]{width:56px;height:32px;padding:2px;border-radius:6px;cursor:pointer}
+/* toolbar follows the chosen background */
+body .sort-toolbar{background:linear-gradient(135deg,var(--panel),var(--panel-2));border-color:var(--line)}
+body .sort-field select,body .sort-field input,body .sort-direction{background:var(--bg);border-color:var(--line)}
+
+/* Names, gap alerts */
+.op-name{color:var(--muted);font-weight:400;font-family:'IBM Plex Sans',sans-serif}
+.gap-alert{color:var(--red)!important;font-weight:700}
+.btn.ghost.on{border-color:var(--accent);color:var(--accent)}
+textarea{background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:6px;font-size:12.5px;font-family:'IBM Plex Mono',monospace;width:100%;resize:vertical;margin-top:8px}
+textarea:focus{outline:none;border-color:var(--accent)}
+
+/* Advanced sorting toolbar */
+.sort-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 18px 0 14px;
+  padding: 16px;
+  background: linear-gradient(135deg, #1d222b, #202734);
+  border: 1px solid #323a48;
+  border-radius: 10px;
+}
+
+.sort-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #edeff3;
+  font-family: 'Oswald', sans-serif;
+  font-size: 15px;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.sort-indicator {
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: #4c8bf5;
+  box-shadow: 0 0 12px #4c8bf555;
+}
+
+.sort-controls {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sort-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sort-field label {
+  color: #8b93a3;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.sort-field select {
+  min-width: 190px;
+  min-height: 38px;
+  background: #14171d;
+  border: 1px solid #394456;
+  border-radius: 7px;
+  color: #edeff3;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.sort-direction {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: #14171d;
+  border: 1px solid #323a48;
+  border-radius: 9px;
+}
+
+.sort-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #8b93a3;
+  font: 600 12px 'IBM Plex Sans', sans-serif;
+  cursor: pointer;
+  transition: background .18s, color .18s, border-color .18s;
+  white-space: nowrap;
+}
+
+.sort-btn span {
+  font-size: 17px;
+}
+
+.sort-btn:hover {
+  color: #edeff3;
+  background: #242a35;
+}
+
+.sort-btn.active {
+  background: #24477e;
+  border-color: #4c8bf5;
+  color: #ffffff;
+  box-shadow: 0 0 12px #4c8bf51c;
+}
+
+.sort-field input{
+  min-width: 190px;
+  min-height: 38px;
+  background: #14171d;
+  border: 1px solid #394456;
+  border-radius: 7px;
+  color: #edeff3;
+  padding: 8px 12px;
+}
+body[data-theme="light"] .sort-field input{background:#fff;border-color:var(--line);color:var(--text);}
+
+#sortBy:focus-visible,
+.sort-btn:focus-visible {
+  outline: 2px solid #4c8bf5;
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .sort-toolbar,
+  .sort-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sort-field select {
+    width: 100%;
+  }
+
+  .sort-direction {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* "?" — why the result could be lower */
+.why{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font:700 10.5px 'IBM Plex Sans',sans-serif;cursor:help;margin-left:4px;vertical-align:middle;user-select:none}
+.why:hover{border-color:var(--accent);color:var(--accent)}
+.why.has-bad{border-color:var(--red);color:var(--red)}
+#whyTip{position:fixed;z-index:250;width:400px;max-width:calc(100vw - 20px);max-height:80vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none}
+#whyTip[hidden]{display:none}
+.why-name{font-weight:700;margin-bottom:6px}
+.why-h{font:600 11px 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}
+.why-list{margin:0;padding:0;list-style:none}
+.why-list li{display:flex;gap:8px;margin:4px 0}
+.why-list li i{flex:0 0 8px;height:8px;border-radius:50%;margin-top:6px;background:var(--accent)}
+.why-list li.bad i{background:var(--red)}
+.why-list li.mid i{background:var(--yellow)}
+.why-ok{color:var(--green)}
+.why-foot{color:var(--muted);font-size:11px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+
+/* Warnings journal */
+.warn-badge{display:inline-block;margin-left:5px;padding:0 6px;border-radius:10px;background:rgba(229,72,77,.18);color:var(--red);font:700 10.5px 'IBM Plex Sans',sans-serif;vertical-align:1px}
+.warn-box{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.warn-title{font-weight:700;font-size:12.5px;margin-bottom:6px}
+.warn-item{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+.warn-item button,.wj-del{margin-left:auto;background:none;border:1px solid var(--line);color:var(--red);border-radius:5px;padding:1px 8px;cursor:pointer}
+.warn-sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:12px}
+.warn-chip{background:rgba(229,72,77,.1);border:1px solid rgba(229,72,77,.4);color:var(--text);border-radius:6px;padding:3px 8px;font:11.5px 'IBM Plex Sans',sans-serif;cursor:pointer;text-align:left}
+.warn-chip:hover{border-color:var(--red)}
+.warn-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.warn-form .warn-note{flex:1;min-width:180px}
+
+/* Employee card (print / PDF) */
+#cardModal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);overflow:auto;padding:24px 12px}
+#cardModal[hidden]{display:none}
+.card-actions{max-width:840px;margin:0 auto 10px;display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.card-actions .hint{margin:0 auto 0 0;color:#cfd5df}
+.card-sheet{max-width:840px;margin:0 auto;background:#fff;color:#1d2430;border-radius:10px;padding:28px 32px;font-family:'IBM Plex Sans',sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.card-sheet h4{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:13px;margin:20px 0 8px;color:#1d2430}
+.card-head{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #1d2430;padding-bottom:12px}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6b7585}
+.card-name{font:700 24px 'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.card-sub,.card-meta{color:#6b7585;font-size:12px}
+.card-meta{text-align:right}
+.card-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.card-kpi{border:1px solid #d6dce5;border-radius:8px;padding:8px 10px}
+.card-kpi b{display:block;font:600 20px 'IBM Plex Mono',monospace}
+.card-kpi span{font-size:10.5px;color:#6b7585;text-transform:uppercase;letter-spacing:.04em}
+.card-sheet table{font-size:12px;color:#1d2430;width:100%;border-collapse:collapse}
+.card-sheet th{color:#6b7585;border-bottom:1px solid #c9d0db;padding:5px 6px;font-size:10.5px}
+.card-sheet td{border-bottom:1px solid #e6eaf0;padding:5px 6px;color:#1d2430}
+.card-sheet td.r,.card-sheet th.r{text-align:right;font-family:'IBM Plex Mono',monospace}
+.card-sheet .good{color:#16845d;font-weight:600}
+.card-sheet .mid{color:#b87908;font-weight:600}
+.card-sheet .bad{color:#d9363e;font-weight:600}
+.card-why{margin:0;padding-left:18px}
+.card-why li{margin:3px 0;font-size:12.5px}
+.card-why li.w-bad::marker{color:#d9363e}
+.card-why li.w-mid::marker{color:#b87908}
+.card-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:44px;font-size:11px;color:#6b7585}
+.card-sign div{border-top:1px solid #1d2430;padding-top:4px}
+@media print{
+  body{background:#fff!important}
+  body>*:not(#cardModal){display:none!important}
+  #cardModal{position:static;background:none;padding:0;overflow:visible}
+  .card-actions{display:none!important}
+  .card-sheet{box-shadow:none;border-radius:0;max-width:none;padding:0}
+  .card-sheet tr{break-inside:avoid}
+  @page{margin:14mm}
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="dot"></span>
+    
+<div>
+  <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">
+    <h1>Outbound Tracker</h1>
+    <span style="
+      font-family:'IBM Plex Sans',sans-serif;
+      font-size:10px;
+      font-weight:400;
+      color:#555b66;
+      letter-spacing:0.04em;
+      opacity:0.65;
+      white-space:nowrap;
+    " title="Author: Yevhenii Yezhov · POL083124">by Yevhenii Yezhov · POL083124</span>
+    <div class="mode-toggle process-toggle" id="modeToggle">
+      <button data-mode="packing" class="active" type="button">Packing</button>
+      <button data-mode="preship" type="button">Pre-ship</button>
+    </div>
+  </div>
+  <small id="modeSubtitle">Packing efficiency tracker · by packing station</small>
+</div>
+
+  </div>
+  <div class="row" style="gap:8px;">
+    <button class="btn ghost" id="namesToggle" type="button">👤 Names: On</button>
+    <div class="theme-wrap">
+      <button class="btn ghost" id="themeBtn" type="button" title="Choose background color">🎨 Theme</button>
+      <div class="theme-pop" id="themePop" hidden>
+        <div class="theme-pop-title">Background color</div>
+        <div class="theme-swatches">
+          <button type="button" class="theme-swatch" data-color="" title="Default dark" style="background:#14171d"></button>
+          <button type="button" class="theme-swatch" data-color="#0f1b2d" title="Navy" style="background:#0f1b2d"></button>
+          <button type="button" class="theme-swatch" data-color="#222222" title="Graphite" style="background:#222222"></button>
+          <button type="button" class="theme-swatch" data-color="#12201a" title="Forest" style="background:#12201a"></button>
+          <button type="button" class="theme-swatch" data-color="#1e1424" title="Plum" style="background:#1e1424"></button>
+          <button type="button" class="theme-swatch" data-color="#f3f5f8" title="Light" style="background:#f3f5f8"></button>
+          <button type="button" class="theme-swatch" data-color="#f5efe6" title="Warm light" style="background:#f5efe6"></button>
+        </div>
+        <label class="theme-custom">Any color: <input type="color" id="themeColor" value="#14171d"></label>
+        <button type="button" class="btn ghost" id="themeReset" style="width:100%;margin-top:10px;">↺ Reset to default dark</button>
+      </div>
+    </div>
+    <select id="dateFilter" hidden></select>
+    <button class="btn ghost" id="exportBtn">Export to Excel</button>
+    <button class="btn danger" id="resetBtn">Reset result</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="import" class="active">Import</button>
+  <button data-tab="result">Result</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+
+<main>
+
+  <!-- IMPORT -->
+  <div class="tab-panel active" id="tab-import">
+    <div class="panel">
+      <h2 id="importTitle">Import hourly WMS export (Packing)</h2>
+      <p class="hint" id="importHint">
+        One file = one hour (or several hours — the app buckets rows by hour automatically using the pack completion time).
+        Required columns: <b>Packer</b>, <b>Packing Station Code</b>, <b>Pack Completion</b> — found automatically by header name.
+        <b>Total Items</b> is optional (defaults to 1 per row if missing).
+        "Packed" in the result is the sum of <b>Total Items</b> across rows.<br>
+        All packing stations are counted by default — adjust which ones count on the "Settings" tab.
+      </p>
+      <div class="drop-zone" id="dropZone">
+        <div id="dropZoneText">Drop one or more .xlsx files here, or click to choose</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" multiple style="display:none;">
+      </div>
+      <div class="paste-zone" id="pasteZone">
+        <div class="paste-title">📋 Or paste data copied from TMS</div>
+        <div class="hint" style="margin-top:2px">In TMS press the copy button of the export script (点击复制), then click into the box below and press <b>Cmd+V</b> (Ctrl+V on Windows). The import starts right away. Copying a table from Excel works too.</div>
+        <textarea id="pasteInput" rows="3" spellcheck="false" placeholder="Click here and press Cmd+V…"></textarea>
+      </div>
+      <div class="import-log" id="importLog"></div>
+      <div class="batch-list" id="batchList" style="display:none"></div>
+      <div class="batch-list" id="hourList" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="tab-panel" id="tab-result">
+    <div class="panel">
+      <div id="liveNow"></div>
+      <div class="summary-strip" id="resultSummary"></div>
+      <div id="operatorAttendance"></div>
+      <div class="legend" id="resultLegend">
+        <span><span class="sw" style="background:var(--red)"></span>lowest result in this hour</span>
+        <span><span class="sw" style="background:var(--yellow)"></span>average</span>
+        <span><span class="sw" style="background:var(--green)"></span>highest result in this hour</span>
+        <span>· <b>UPH</b> = items per net working hour (colored green / yellow / red vs the target set in Settings)</span>
+      </div>
+      
+<div class="sort-toolbar">
+  <div class="sort-heading">
+    <span class="sort-indicator"></span>
+    <span>SORT OPERATORS</span>
+  </div>
+
+  <div class="sort-controls">
+    <div class="sort-field">
+      <label for="resultSearch">SEARCH ID / NAME</label>
+      <input type="search" id="resultSearch" placeholder="e.g. POL083124" autocomplete="off">
+    </div>
+
+    <div class="sort-field line-only">
+      <label for="resultLine">LINE</label>
+      <select id="resultLine"><option value="">All lines</option></select>
+    </div>
+
+    <div class="sort-field">
+      <label for="sortBy">SORT BY</label>
+      <select id="sortBy">
+        <option value="target">Color: 🔴 red → 🟡 yellow → 🟢 green</option>
+        <option value="picks">Total Packed</option>
+        <option value="uph">UPH (items per hour)</option>
+        <option value="minutes">Net Minutes</option>
+        <option value="gaps">Number of Gaps</option>
+        <option value="gapmin">Idle minutes</option>
+        <option value="single">Single-item %</option>
+        <option value="type">Type: Single → Multi → Mix (lowest first)</option>
+        <option value="line">Line (then packed)</option>
+      </select>
+    </div>
+
+    <div class="sort-direction">
+      <button class="sort-btn active" id="sortDescBtn" type="button">
+        <span>↓</span> Highest first
+      </button>
+      <button class="sort-btn" id="sortAscBtn" type="button">
+        <span>↑</span> Lowest first
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="resultTableWrap">
+  <div class="empty-state">No data — import file(s) on the "Import" tab</div>
+</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="panel">
+      <h2>Calculation settings</h2>
+      <div class="row">
+        <div class="field"><label>Idle threshold, min</label><input type="number" id="set-idle" style="width:120px;"></div>
+        <div class="field"><label id="set-target-label">Target UPH · Packing (items / hour)</label><input type="number" id="set-target" min="0" placeholder="0 = off" style="width:170px;"></div>
+        <div class="field single-target"><label>Target UPH · Single-item parcels</label><input type="number" id="set-target-single" min="0" placeholder="0 = off" style="width:190px;"></div>
+        <div class="field single-target"><label>Target UPH · Multi-item parcels</label><input type="number" id="set-target-multi" min="0" placeholder="0 = off" style="width:190px;"></div>
+        <div class="field single-target"><label>“Single only” / “Multi only” from, % of items</label><input type="number" id="set-pure" min="51" max="100" placeholder="100" style="width:250px;"></div>
+        <div class="field"><button class="btn" id="saveSettingsBtn">Save</button></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; margin:12px 0 4px; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="set-cleanopen" style="margin:0;">
+        <span><b>Start clean on every open</b> — all loaded results (Packing and Pre-ship) are cleared each time the tracker is opened. Settings, names and excluded people stay. Saved right away.</span>
+      </label>
+      <div class="hint" style="margin-bottom:10px;">⚠ For Pre-ship this means: keep the tab open for the whole shift — closing it loses the scans collected so far.</div>
+      <div class="hint">
+        <b>How it works:</b> the app looks at the time between two packages packed by the same person.<br>
+        • Pause <b>up to</b> the threshold → counted as work time (<b>Net min.</b> column).<br>
+        • Pause <b>longer</b> than the threshold → counted as idle time (<b>Gaps</b> column, e.g. ⚠ 21:07–21:25 (18 min)).<br><br>
+        <b>Example</b> (threshold 8 min): packages at 21:03, 21:07 and 21:25 → the 4-min pause is work time, the 18-min pause is a gap.<br><br>
+        <b>Note:</b> after changing the number, click <b>Save</b> and import the file again — data that was already loaded is not recalculated.<br>
+        Night shift: packages from 00:00–04:59 are added to the previous day (if that day is loaded).<br><br>
+        <b>Target UPH:</b> how many items (Packing) or parcels (Pre-ship) one person should handle per working hour — each process has its own target. UPH is then colored:
+        <span class="uph uph-good">green</span> = target reached, <span class="uph uph-mid">yellow</span> = 85–99% of target,
+        <span class="uph uph-bad">red</span> = below 85%. Set 0 to turn it off. Applies right after <b>Save</b>, no re-import needed.<br><br>
+        <span class="single-target"><b>Single / Multi targets (Packing):</b> if both are set, each person gets their <b>own target</b> based on what they packed.
+        Example: singles 150/h, multi 300/h, a person packed 60 items from singles and 120 items from multi → they needed 60/150 + 120/300 = 0.8 h → personal target = 180 ÷ 0.8 = <b>225/h</b>.
+        Needs the <b>Single-item parcel</b> column in the export. If they are 0, the common target above is used.<br><br>
+        <b>Type (Single / Multi / Mix):</b> with 100 (default) a person is <b>Single only</b> when 100% of their items were from single-item parcels, <b>Multi only</b> when 100% were from multi-item parcels, and <b>Mix</b> for anything in between (e.g. 20% / 80%).
+        Set e.g. 95 so that 96% singles still counts as Single only. Use the sort <b>“Type: Single → Multi → Mix”</b> on the Result tab.<br><br></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Breaks</h2>
+      <p class="hint">Write down when the shift had a break. It is shown in the hourly breakdown (☕ Break …), so it's clear why that hour is lower.
+        A pause that falls inside a break is <b>not</b> counted as a gap / idle time. Breaks are shared by Packing and Pre-ship.
+        <b>Shift date</b> = the date the shift started: times before 06:00 belong to the night shift of that date (e.g. night 28.11, break 02:00 → choose 28.11).</p>
+      <form class="row" id="breakForm" style="margin-top:8px;">
+        <div class="field"><label for="breakDate">Shift date</label><input type="date" id="breakDate" required></div>
+        <div class="field"><label for="breakStart">From</label><input type="time" id="breakStart" required></div>
+        <div class="field"><label for="breakEnd">To</label><input type="time" id="breakEnd" required></div>
+        <div class="field"><label for="breakLabel">Label (optional)</label><input type="text" id="breakLabel" placeholder="Break" style="width:150px;"></div>
+        <div class="field"><button class="btn" type="submit">Add break</button></div>
+      </form>
+      <div class="zone-grid" id="breakList" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr));"></div>
+    </div>
+    <div class="panel">
+      <h2>Excluded people</h2>
+      <p class="hint">Enter a person's ID (e.g. POL083124) — they will be fully hidden from the Result tab, the summary, attendance and the Excel export. Their data is not deleted: remove the ID from this list and they show up again.</p>
+      <form class="row" id="excludeForm" style="margin-top:8px;">
+        <div class="field"><label for="excludeInput">Person ID</label><input type="text" id="excludeInput" placeholder="POL083124" autocomplete="off" style="width:200px;text-transform:uppercase;"></div>
+        <div class="field"><button class="btn" type="submit">Hide from results</button></div>
+      </form>
+      <details class="stations-dropdown" style="margin-top:14px;" id="excludeBulkPanel" open>
+        <summary><h3>Paste a whole list</h3></summary>
+        <p class="hint">Paste many IDs at once: one per line, or separated by commas / spaces. A two-column copy from Excel (ID + name) works too, because only the IDs are taken.</p>
+        <textarea id="excludeBulk" rows="5" spellcheck="false" placeholder="POL083124&#10;POL086627&#10;zt0022749"></textarea>
+        <div class="row" style="margin-top:8px;gap:8px;">
+          <button type="button" class="btn" id="excludeBulkBtn">Hide everyone in the list</button>
+          <button type="button" class="btn ghost" id="excludeClearBtn">Show everyone again</button>
+        </div>
+      </details>
+      <div class="zone-grid" id="excludeList" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));"></div>
+    </div>
+    <div class="panel">
+      <h2>Warnings journal</h2>
+      <p class="hint">Warnings are added on the Result tab: click a person's ID → <b>Warnings</b> → <b>Add warning</b>. They are kept for every date, shared by Packing and Pre-ship, and are not removed by “Reset result” or “Start clean on every open”. People with 2+ warnings are marked <span class="warn-badge">repeat</span>.</p>
+      <div class="row" style="margin-bottom:10px;"><div class="field"><label for="warnSearch">Search ID / name</label><input type="search" id="warnSearch" autocomplete="off" style="width:220px;"></div></div>
+      <div id="warnJournal"></div>
+    </div>
+    <details class="panel stations-dropdown" id="namesPanel">
+      <summary><h3>Employee names</h3><span class="attendance-note" id="namesCount"></span></summary>
+      <p class="hint">One person per line: <b>ID</b>, then the <b>name</b> (separated by a tab, comma, semicolon or space), e.g. <code>POL086627 Anna Kowalska</code>.
+        You can copy two columns (ID + name) straight from Excel and paste them here. Names are also searchable.
+        Use the <b>👤 Names</b> button at the top to show or hide names on screen.</p>
+      <textarea id="namesInput" rows="8" spellcheck="false" placeholder="POL083124&#9;Yevhenii Yezhov&#10;zt0022749&#9;Viacheslav Kuzmych"></textarea>
+      <div class="row" style="margin-top:8px;"><button class="btn" type="button" id="saveNamesBtn">Save names</button></div>
+    </details>
+    <details class="panel stations-dropdown">
+      <summary><h3 id="zonesPanelTitle">Packing stations</h3><span class="attendance-note" id="zonesCount"></span></summary>
+      <p class="hint" id="zonesPanelHint">The list fills in automatically as files are imported. Check the stations that should be counted — all are on by default. Changes apply on the next import.</p>
+      <div class="row" id="zoneBulkBtns" style="margin-top:8px;gap:8px;">
+        <button type="button" class="btn ghost" data-zones-all="on">✓ Enable all</button>
+        <button type="button" class="btn ghost" data-zones-all="off">✕ Disable all</button>
+      </div>
+      <div class="zone-grid" id="zoneGrid"></div>
+    </details>
+  </div>
+
+</main>
+
+<div id="cardModal" hidden></div>
+<div id="whyTip" hidden></div>
+<div id="toastRoot"></div>
+
+<script>
+// ---------- storage (works inside Claude artifact via window.storage, falls back to localStorage) ----------
+async function storageGet(key){
+  try{
+    if(window.storage){ const r = await window.storage.get(key); return r ? r.value : null; }
+  }catch(e){}
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function storageSet(key, val){
+  try{
+    if(window.storage){ await window.storage.set(key, val); return true; }
+  }catch(e){}
+  try{ localStorage.setItem(key, val); return true; }
+  catch(e){
+    showToast('<b style="color:var(--red)">Could not save data</b><br>The browser storage is full. Use “Reset result” for a process you no longer need, then import again.');
+    return false;
+  }
+}
+
+// ---------- state ----------
+let settings = { breaks: {}, idleThreshold: 8, targetUph: 0, targetByMode: {}, gapAlertMin: 30, zoneRules: {}, excludedOperators: [], names: {} }; // zoneRules: { packing: {station: true}, preship: {carrier: true} }
+let mode = 'packing'; // 'packing' | 'preship' — each process keeps its own data
+function getTarget(){ return Number((settings.targetByMode || {})[mode]) || 0; }
+
+// ---------- excluded people ----------
+function normalizeOpId(v){ return String(v==null?'':v).trim().toUpperCase(); }
+function isExcluded(op){ return (settings.excludedOperators||[]).includes(normalizeOpId(op)); }
+function visibleOps(list){ return list.filter(op => !isExcluded(op)); }
+const MODE_STORAGE_KEY = { packing: 'outboundapp:packingdays', preship: 'outboundapp:preshipdays' };
+let state = { packing: { days: {} }, preship: { days: {}, parcels: {} } };
+// Pre-ship keeps every parcel it has seen: { "BG-…": [person, scanTimeInSeconds, carrier] }.
+// Each new export ADDS parcels instead of replacing hours, because parcels that were already
+// dispatched disappear from the WMS export but must still count for the person who scanned them.
+const PRESHIP_PARCELS_KEY = 'outboundapp:preshipparcels';
+// Every paste / file import is one "batch" that can be deleted later: [{ id, name, at }].
+// A parcel remembers the batch that gave it its current scan: store[key] = [person, sec, carrier, batchId].
+const PRESHIP_BATCHES_KEY = 'outboundapp:preshipbatches';
+// state[mode].days[dateKey] = { operatorOrder: [...], hours: [7,8,...], data: { hour: { operator: {picks, shortPicks, minutes, firstTime, lastTime, gaps:[], zones:[], lowConf} } } }
+let selectedDate = { packing: null, preship: null };
+
+function currentDays(){ return state[mode].days; }
+
+async function loadState(){
+  try{ const s = await storageGet('outboundapp:settings'); if(s) settings = Object.assign(settings, JSON.parse(s)); }catch(e){}
+  for(const m of Object.keys(MODE_STORAGE_KEY)){
+    try{ const d = await storageGet(MODE_STORAGE_KEY[m]); if(d) state[m].days = JSON.parse(d); }catch(e){}
+  }
+  try{ const p = await bigGet(PRESHIP_PARCELS_KEY); if(p) state.preship.parcels = JSON.parse(p); }catch(e){}
+  try{ const b = await storageGet(PRESHIP_BATCHES_KEY); if(b) state.preship.batches = JSON.parse(b); }catch(e){}
+  // Clean data saved before the carton-close fix, so the old wrong numbers disappear right away.
+  try{
+    if(purgeBulkFromStore(state.preship.parcels || {}) > 0){
+      rebuildPreshipDays();
+      await storageSet(MODE_STORAGE_KEY.preship, JSON.stringify(state.preship.days));
+      await bigSet(PRESHIP_PARCELS_KEY, JSON.stringify(state.preship.parcels));
+    }
+  }catch(e){}
+}
+// IndexedDB: much more room than localStorage (~5 MB) — used for the pre-ship parcel list (~65k parcels per shift).
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    if(!('indexedDB' in window)) return reject(new Error('IndexedDB not available'));
+    const req = indexedDB.open('outboundapp-db', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function bigGet(key){
+  try{
+    const db = await idbOpen();
+    const v = await new Promise((res, rej) => { const q = db.transaction('kv', 'readonly').objectStore('kv').get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close();
+    if(v != null) return v;
+  }catch(e){}
+  return storageGet(key);   // older versions kept it in localStorage
+}
+async function bigSet(key, val){
+  try{
+    const db = await idbOpen();
+    await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+    db.close();
+    try{ localStorage.removeItem(key); }catch(e){}
+    return true;
+  }catch(e){
+    return storageSet(key, val);
+  }
+}
+async function saveSettings(){ await storageSet('outboundapp:settings', JSON.stringify(settings)); }
+async function saveDays(){
+  await storageSet(MODE_STORAGE_KEY[mode], JSON.stringify(state[mode].days));
+  if(mode === 'preship'){
+    await bigSet(PRESHIP_PARCELS_KEY, JSON.stringify(state.preship.parcels || {}));
+    await storageSet(PRESHIP_BATCHES_KEY, JSON.stringify(state.preship.batches || []));
+  }
+}
+
+// ---------- helpers ----------
+function hourLabel(h){
+  const disp = ((h%24)+24)%24;
+  return String(disp).padStart(2,'0')+':00–'+String((disp+1)%24).padStart(2,'0')+':00';
+}
+function fmt1(n){ return (Math.round(n*10)/10).toString(); }
+function fmtTime(d){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function dateKeyOf(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function prevDateKey(dateStr){
+  const [y,m,day] = dateStr.split('-').map(Number);
+  const d = new Date(y, m-1, day);
+  d.setDate(d.getDate()-1);
+  return dateKeyOf(d);
+}
+function hourOf(d){ return d.getHours(); }
+
+const PALETTE_LOW = [0xF8,0x69,0x6B], PALETTE_MID = [0xFF,0xEB,0x84], PALETTE_HIGH = [0x63,0xBE,0x7B];
+function lerp(a,b,t){ return a+(b-a)*t; }
+function threeStopRgb(ratio){
+  const r = Math.max(0, Math.min(1, ratio));
+  const [a,b,t] = r<=0.5 ? [PALETTE_LOW, PALETTE_MID, r/0.5] : [PALETTE_MID, PALETTE_HIGH, (r-0.5)/0.5];
+  return [0,1,2].map(i=>Math.round(lerp(a[i], b[i], t)));
+}
+function toHexByte(n){ return n.toString(16).padStart(2,'0'); }
+function colorForRelative(value, min, max){
+  const ratio = max===min ? 0.5 : (value-min)/(max-min);
+  const [r,g,b] = threeStopRgb(ratio);
+  return `rgb(${r},${g},${b})`;
+}
+// Packed cell colored vs the (personal) target — same rule as the UPH badge:
+// ≥100% green, 85–99% yellow, below 85% red. Returns null when no target is set (then the old min/max coloring is used).
+const TARGET_HEX = { good:'63BE7B', mid:'FFEB84', bad:'F8696B' };
+const colorMode = 'target';   // packed is always colored vs the target (falls back to lowest → highest when no target is set)
+function packedVsTarget(picks, minutes, t){
+  if(colorMode !== 'target' || !t || !(picks > 0)) return null;
+  const u = uphOf(picks, minutes);
+  const pct = (u != null ? u : picks) / t * 100;   // under 5 net minutes: compare the count itself with the hourly target
+  const hex = pct >= 100 ? TARGET_HEX.good : pct >= 85 ? TARGET_HEX.mid : TARGET_HEX.bad;
+  return { hex, css:'#' + hex, pct: Math.round(pct) };
+}
+function colorForRelativeHex(value, min, max){
+  const ratio = max===min ? 0.5 : (value-min)/(max-min);
+  const [r,g,b] = threeStopRgb(ratio);
+  return (toHexByte(r)+toHexByte(g)+toHexByte(b)).toUpperCase();
+}
+
+function extractZone(loc){
+  if(!loc) return null;
+  const seg = String(loc).split('-')[0].trim();
+  const m = seg.match(/([A-Z]\d+)$/);
+  return m ? m[1] : null;
+}
+function defaultAllowZone(zone){ return true; } // every packing station counts until it is unchecked in Settings
+function zoneGroupOf(m){ return (m==='pick'||m==='putaway') ? 'warehouse' : m; }
+function registerZoneSeen(zone){
+  const g = zoneGroupOf(mode);
+  if(!settings.zoneRules[g]) settings.zoneRules[g] = {};
+  if(!(zone in settings.zoneRules[g])) settings.zoneRules[g][zone] = defaultAllowZone(zone);
+}
+function isZoneAllowed(zone){
+  const g = zoneGroupOf(mode);
+  const grp = settings.zoneRules[g] || {};
+  if(zone in grp) return grp[zone];
+  return defaultAllowZone(zone);
+}
+function normalizeYes(v){
+  const s = String(v==null?'':v).trim().toLowerCase();
+  return s==='yes' || s==='y' || s==='да' || s==='true' || s==='1' || s==='是' || s==='tak';
+}
+function roundToSecond(d){ return new Date(Math.round(d.getTime()/1000)*1000); }
+function parseCellDate(v){
+  const d = parseCellDateRaw(v);
+  return d ? roundToSecond(d) : null;
+}
+function parseCellDateRaw(v){
+  if(v instanceof Date && !isNaN(v)) return v;
+  if(typeof v === 'number'){
+    // excel serial date fallback
+    const ms = Math.round((v - 25569) * 86400 * 1000);
+    const d = new Date(ms);
+    return isNaN(d) ? null : d;
+  }
+  if(typeof v === 'string' && v.trim()){
+    // "2026-11-04 21:00:00" (pasted text) → read as local time in every browser
+    const m = v.trim().match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if(m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0));
+    const d = new Date(v.trim());
+    if(!isNaN(d)) return d;
+  }
+  return null;
+}
+function findCol(headerRow, candidates){
+  for(let i=0;i<headerRow.length;i++){
+    const h = String(headerRow[i]==null?'':headerRow[i]).trim().toLowerCase();
+    if(candidates.includes(h)) return i;
+  }
+  return -1;
+}
+function ensureDate(dKey){
+  const days = currentDays();
+  if(!days[dKey]) days[dKey] = { operatorOrder: [], hours: [], data: {} };
+}
+
+// ---------- column names in the WMS export ----------
+const MODE_COLUMNS = {
+  packing: {
+    op: ['packer'],
+    zone: ['packing station code'],
+    zoneLabel: 'Packing Station Code',
+    time: ['pack completion'],
+    timeLabel: 'Pack Completion',
+    timeFallback: ['latest pack start','first pack start'],
+    qty: ['total items'],
+    pkg: ['pkg no.'],   // used only to skip exact duplicate rows
+    single: ['single-item parcel', 'single item parcel', 'single-item', 'single item', 'is single item'],
+    flag: [],
+    useDirectZone: true,
+  },
+  preship: {
+    // "Last Operation Log" holds both the person and the scan time: "POL082657 2026-11-12 14:27:55 Operation Logs"
+    logCol: ['last operation log'],
+    op: [],
+    zone: ['actual provider (short name)'],
+    zoneLabel: 'Actual Provider (Short Name)',
+    time: [],
+    timeLabel: 'Last Operation Log',
+    timeFallback: [],
+    qty: [],            // one row = one parcel
+    pkg: ['parcel no.'],
+    // The pre-ship scan is "Add Parcel to Box" (status becomes Boxed) — a real scan, counted.
+    // But a bulk box operation stamps MANY parcels with the same person + same second — that is
+    // detected by BULK_SAME_SECOND below, not by status.
+    flag: [],
+    useDirectZone: true,
+  },
+};
+// Same person + same second on this many parcels = a bulk operation (carton closed), not real scans.
+const BULK_SAME_SECOND = 10;
+
+const MODE_LABELS = {
+  packing: { unit: 'items packed', unitCap: 'Packed', flag: 'Abnormal',  modeName: 'Packing',   fileTag: 'packing-rate' },
+  preship: { unit: 'parcels scanned', unitCap: 'Scanned', flag: '', modeName: 'Pre-ship', fileTag: 'preship-rate' },
+};
+
+const MODE_TEXT = {
+  packing: {
+    subtitle: 'Packing efficiency tracker · by packing station',
+    importTitle: 'Import hourly WMS export (Packing)',
+    importHint: `One file = one hour (or several hours — the app buckets rows by hour automatically using the pack completion time).
+        Required columns: <b>Packer</b>, <b>Packing Station Code</b>, <b>Pack Completion</b> — found automatically by header name.
+        <b>Total Items</b> is optional (defaults to 1 per row if missing).
+        "Packed" in the result is the sum of <b>Total Items</b> across rows.<br>
+        <b>Single-item parcel</b> (Yes / No) is optional — with it the result shows what % of each person's parcels were singles vs multi.<br>
+        All packing stations are counted by default — adjust which ones count on the "Settings" tab.`,
+    zoneCol: 'Station', zoneWord: 'packing station', zonesTitle: 'Packing stations',
+    zonesHint: 'The list fills in automatically as files are imported. Check the stations that should be counted — all are on by default. Changes apply on the next import.',
+  },
+  preship: {
+    subtitle: 'Pre-ship efficiency tracker · parcels scanned into gaylords',
+    importTitle: 'Import WMS parcel export (Pre-ship)',
+    importHint: `One row = one parcel. The person and the scan time are taken from <b>Last Operation Log</b>
+        (e.g. POL082657 2026-11-12 14:27:55), and rows are bucketed by hour automatically.
+        The sheet with the raw data is found automatically (pivot / summary sheets are ignored).
+        <b>Actual Provider</b> is shown as the carrier. "Scanned" in the result = number of parcels.<br>
+        Export the file before the parcels get their next operation (e.g. dispatch) — otherwise the last log is no longer the pre-ship scan.`,
+    zoneCol: 'Carrier', zoneWord: 'carrier', zonesTitle: 'Carriers',
+    zonesHint: 'The list fills in automatically as files are imported. Uncheck a carrier to stop counting its parcels — all are on by default. Changes apply right away.',
+  },
+};
+
+// ---------- process switch (Packing / Pre-ship) ----------
+function setMode(m){
+  if(!MODE_COLUMNS[m]) m = 'packing';
+  mode = m;
+  try{ localStorage.setItem('outboundapp:mode', m); }catch(e){}
+  document.querySelectorAll('#modeToggle button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  const t = MODE_TEXT[m];
+  document.getElementById('modeSubtitle').textContent = t.subtitle;
+  document.getElementById('importTitle').textContent = t.importTitle;
+  document.getElementById('importHint').innerHTML = t.importHint;
+  document.getElementById('importLog').innerHTML = '';
+  document.getElementById('zonesPanelTitle').textContent = t.zonesTitle;
+  document.getElementById('zonesPanelHint').textContent = t.zonesHint;
+  document.getElementById('set-target-label').textContent = `Target UPH · ${MODE_LABELS[m].modeName} (${m === 'preship' ? 'parcels' : 'items'} / hour)`;
+  document.getElementById('set-target').value = getTarget() || '';
+  const firstSort = document.querySelector('#sortBy option[value="picks"]');
+  if(firstSort) firstSort.textContent = `Total ${MODE_LABELS[m].unitCap}`;
+  document.querySelectorAll('.single-target').forEach(el => { el.style.display = m === 'packing' ? '' : 'none'; });
+  const singleOpt = document.querySelector('#sortBy option[value="single"]');
+  if(singleOpt) singleOpt.hidden = m !== 'packing';
+  const lineOpt = document.querySelector('#sortBy option[value="line"]');
+  if(lineOpt) lineOpt.hidden = m !== 'packing';
+  const typeOpt = document.querySelector('#sortBy option[value="type"]');
+  if(typeOpt) typeOpt.hidden = m !== 'packing';
+  document.querySelectorAll('.line-only').forEach(el => { el.style.display = m === 'packing' ? '' : 'none'; });
+  if(m !== 'packing'){ resultLine = ''; }
+  if(m !== 'packing' && typeof sortBy !== 'undefined' && (sortBy === 'single' || sortBy === 'line' || sortBy === 'type')){ sortBy = 'picks'; document.getElementById('sortBy').value = 'picks'; }
+  openHours.clear(); openHoursDate = null;
+  refreshDateSelector();
+  renderZoneGrid();
+  renderResult();
+  renderBatchList();
+}
+document.querySelectorAll('#modeToggle button').forEach(btn => btn.addEventListener('click', () => { if(btn.dataset.mode !== mode) setMode(btn.dataset.mode); }));
+
+// ---------- tabs ----------
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='result') renderResult();
+    if(btn.dataset.tab==='settings'){ renderZoneGrid(); renderBreaks(); renderWarnJournal(); }
+  });
+});
+
+function showToast(html){
+  const root = document.getElementById('toastRoot');
+  const div = document.createElement('div');
+  div.className = 'toast';
+  div.innerHTML = html;
+  root.innerHTML = '';
+  root.appendChild(div);
+  setTimeout(()=>{ if(div.parentNode) div.parentNode.removeChild(div); }, 6000);
+}
+
+// ---------- date selector ----------
+function refreshDateSelector(){
+  const sel = document.getElementById('dateFilter');
+  const days = currentDays();
+  const dates = Object.keys(days).sort();
+  sel.innerHTML = '';
+  if(dates.length===0){
+    const o = document.createElement('option'); o.value=''; o.textContent='no data'; sel.appendChild(o);
+    selectedDate[mode] = null;
+    return;
+  }
+  dates.forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=d; sel.appendChild(o); });
+  if(!selectedDate[mode] || !dates.includes(selectedDate[mode])) selectedDate[mode] = dates[dates.length-1];
+  sel.value = selectedDate[mode];
+}
+document.getElementById('dateFilter').addEventListener('change', e=>{ selectedDate[mode] = e.target.value; renderResult(); });
+
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ---------- import ----------
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+dropZone.addEventListener('click', ()=>fileInput.click());
+dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', ()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e=>{
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if(e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files.length) handleFiles(e.target.files);
+  fileInput.value = '';
+});
+
+async function readWorkbookSheets(file){
+  const wb = XLSX.read(await file.arrayBuffer(), { type:'array', cellDates:true });
+  return wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true }));
+}
+// Tab-separated text (TMS export script / Excel copy) → rows; the first line is the header.
+function parsePastedTable(text){
+  return String(text || '').split(/\r?\n/).filter(l => l.trim() !== '').map(l => l.split('\t').map(c => c.trim()));
+}
+const pasteInput = document.getElementById('pasteInput');
+pasteInput.addEventListener('paste', e => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  e.preventDefault();   // don't render tens of thousands of lines in the box
+  importPastedText(text);
+});
+pasteInput.addEventListener('input', () => {   // fallback if the paste event was not available
+  const text = pasteInput.value; pasteInput.value = '';
+  if(text.trim()) importPastedText(text);
+});
+async function importPastedText(text){
+  const rows = parsePastedTable(text);
+  if(rows.length < 2){ showToast('<b>Nothing to import</b><br>The clipboard has no table — copy the data again.'); return; }
+  pasteInput.placeholder = `Importing ${rows.length - 1} pasted rows…`;
+  const stamp = new Date().toTimeString().slice(0,5);
+  await handleFiles([{ name: `pasted data ${stamp}`, sheets: [rows] }]);
+  pasteInput.placeholder = `Last paste: ${rows.length - 1} rows at ${stamp}. Click here and press Cmd+V to paste more…`;
+}
+
+async function handleFiles(fileList){
+  document.getElementById('dropZoneText').textContent = 'Processing...';
+  const files = Array.from(fileList);
+  let totalSkippedZone = 0, totalSkippedNoLoc = 0, newZonesSeen = new Set();
+  const fileErrors = [];
+  const allRawPicks = [];
+  const seenRows = new Set();   // package + packer + time — exact duplicate rows are skipped
+  let duplicateRows = 0;
+  let notScannedYet = 0;        // Pre-ship: last operation done by SYSTEM = parcel not scanned by a person yet
+  let singleColMissing = 0;     // Packing files without the "Single-item parcel" column
+
+  const cfg = MODE_COLUMNS[mode];
+
+  for(const file of files){
+    try{
+      // A source is either an .xlsx file or pasted text ({ name, sheets: [rows] }).
+      const sheets = file.sheets ? file.sheets : await readWorkbookSheets(file);
+      // Use the first sheet whose header row has this process's columns (skips pivot/summary sheets).
+      const keyCols = cfg.logCol ? cfg.logCol : cfg.op;
+      let rows = null;
+      for(const r of sheets){
+        // the sheet must have every column this process needs (a pivot sheet only has some of them)
+        if(r.length >= 2 && findCol(r[0], keyCols) >= 0 && (!cfg.zone.length || findCol(r[0], cfg.zone) >= 0)){ rows = r; break; }
+      }
+      if(!rows){
+        const first = sheets[0] || [];
+        const other = Object.keys(MODE_COLUMNS).find(m => m !== mode && sheets.some(r => {
+          const oc = MODE_COLUMNS[m]; return r.length && findCol(r[0], oc.logCol || oc.op) >= 0;
+        }));
+        fileErrors.push(other
+          ? `«${file.name}» looks like <b>${MODE_LABELS[other].modeName}</b> data — switch to ${MODE_LABELS[other].modeName} at the top and import it there.`
+          : `«${file.name}»: couldn't find the ${cfg.logCol ? 'Last Operation Log' : 'Packer'} column${first.length ? '' : ' (no data)'}. Make sure the header row is included.`);
+        continue;
+      }
+      const headerRow = rows[0];
+
+      const colLog = cfg.logCol ? findCol(headerRow, cfg.logCol) : -1;
+      const colOp = cfg.logCol ? colLog : findCol(headerRow, cfg.op);
+      const hasZone = cfg.zone.length > 0;
+      const colZoneSource = hasZone ? findCol(headerRow, cfg.zone) : -1;
+      const colTime = cfg.logCol ? colLog : findCol(headerRow, cfg.time);
+      const colTimeFallback = cfg.timeFallback.length ? findCol(headerRow, cfg.timeFallback) : -1;
+      const colQty = findCol(headerRow, cfg.qty);
+      const colShort = cfg.flag.length ? findCol(headerRow, cfg.flag) : -1;
+      const colPkg = (cfg.pkg && cfg.pkg.length) ? findCol(headerRow, cfg.pkg) : -1;
+      const colSingle = (cfg.single && cfg.single.length) ? findCol(headerRow, cfg.single) : -1;
+      if(cfg.single && cfg.single.length && colSingle < 0) singleColMissing++;
+      const useDirectZone = cfg.useDirectZone;
+
+      const missing = [];
+      if(colOp<0) missing.push('Operator');
+      if(hasZone && colZoneSource<0) missing.push(cfg.zoneLabel);
+      if(colTime<0) missing.push(cfg.timeLabel);
+      if(mode === 'preship' && colPkg<0) missing.push('Parcel No.');   // the parcel number is what stops double counting
+      if(missing.length){
+        fileErrors.push(`«${file.name}»: couldn't find column(s): ${missing.join(', ')}. This file's layout isn't recognized — check the headers.`);
+        continue;
+      }
+
+      for(let i=1;i<rows.length;i++){
+        const row = rows[i];
+        if(!row || row.length===0) continue;
+        let zone;
+        if(hasZone){
+          const zoneRaw = row[colZoneSource];
+          zone = useDirectZone ? (zoneRaw ? String(zoneRaw).trim().toUpperCase() : null) : extractZone(zoneRaw);
+          if(!zone){ totalSkippedNoLoc++; continue; }
+          if(!(settings.zoneRules[zoneGroupOf(mode)] && zone in settings.zoneRules[zoneGroupOf(mode)])) newZonesSeen.add(zone);
+          registerZoneSeen(zone);
+          if(!isZoneAllowed(zone)){ totalSkippedZone++; continue; }
+        } else {
+          zone = 'ALL';
+        }
+        let op, ts;
+        if(colLog>=0){
+          // "POL082657 2026-11-12 14:27:55 Operation Logs" → person + time
+          const m = String(row[colLog]==null?'':row[colLog]).trim().match(/^(\S+)\s+(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2}(?::\d{2})?)/);
+          if(!m) continue;
+          op = m[1];
+          if(op.toUpperCase() === 'SYSTEM'){ notScannedYet++; continue; }
+          const [y,mo,d] = m[2].split('-').map(Number);
+          const [hh,mi,se] = m[3].split(':').map(Number);
+          ts = new Date(y, mo-1, d, hh, mi, se||0);
+        } else {
+          op = String(row[colOp]==null?'':row[colOp]).trim();
+          if(!op) continue;
+          ts = parseCellDate(row[colTime]);
+          if(!ts && colTimeFallback>=0) ts = parseCellDate(row[colTimeFallback]);
+        }
+        if(!op || !ts || isNaN(ts)) continue;
+        const isShort = colShort>=0 ? normalizeYes(row[colShort]) : false;
+        let qty = colQty>=0 ? parseFloat(row[colQty]) : 1;
+        if(!isFinite(qty) || qty<0) qty = 1;
+        const pkg = colPkg>=0 ? String(row[colPkg]==null?'':row[colPkg]).trim().toUpperCase() : '';
+        if(mode === 'preship' && !pkg) continue;   // no parcel number → can't tell if it's a duplicate, skip
+        if(colPkg>=0){
+          // Split packages have their own numbers (…-01, …-02), so they are never treated as duplicates.
+          if(pkg){
+            const rowKey = pkg+'|'+op+'|'+ts.getTime();
+            if(seenRows.has(rowKey)){ duplicateRows++; continue; }
+            seenRows.add(rowKey);
+          }
+        }
+        const single = colSingle>=0 ? (normalizeYes(row[colSingle]) ? 1 : 0) : null;   // 1 = single-item, 0 = multi, null = unknown
+        allRawPicks.push({ operator: op, ts, isShort, qty, zone, pkg, single, bulk: false });
+      }
+    }catch(err){
+      showToast(`<b>Error</b><br>Failed to process file «${file.name}»: ${err.message}`);
+    }
+  }
+
+  if(mode === 'preship') markBulkClusters(allRawPicks);
+  const buckets = buildBuckets(allRawPicks.filter(p => !p.bulk));   // this file only (used for the import summary)
+  let preshipInfo = null;
+  if(mode === 'preship') preshipInfo = mergePreshipParcels(allRawPicks, files.map(f => f.name).join(', '));
+  else mergeBuckets(buckets);
+  let totalPicks = 0;
+  const allDatesTouched = new Set();
+  const allOpsTouched = new Set();
+  const allHoursTouched = new Set();
+  Object.values(buckets).forEach(b=>{
+    totalPicks += b.picks;
+    allDatesTouched.add(b.date);
+    allOpsTouched.add(b.operator);
+    allHoursTouched.add(b.hour);
+  });
+
+  if(allRawPicks.length){
+    if(!settings.lastImportAt || typeof settings.lastImportAt !== 'object') settings.lastImportAt = {};
+    settings.lastImportAt[mode] = Date.now();
+  }
+  await saveSettings();
+  await saveDays();
+  refreshDateSelector();
+  renderZoneGrid();
+  document.getElementById('dropZoneText').textContent = 'Drop one or more .xlsx files here, or click to choose';
+
+  const hoursTxt = [...allHoursTouched].sort((a,b)=>a-b).map(h=>hourLabel(h)).join(', ') || '—';
+  const unitLabel = MODE_LABELS[mode].unit;
+  let logHtml = `Imported <b>${totalPicks}</b> ${unitLabel} · operators: <b>${allOpsTouched.size}</b> · hours: <b>${hoursTxt}</b> · dates: <b>${[...allDatesTouched].join(', ')||'—'}</b><br>
+    skipped (${MODE_TEXT[mode].zoneWord} unchecked in Settings): <b>${totalSkippedZone}</b>, no ${MODE_TEXT[mode].zoneWord}: <b>${totalSkippedNoLoc}</b>`;
+  if(preshipInfo){
+    logHtml += `<br><b>${preshipInfo.added}</b> new parcel${preshipInfo.added===1?'':'s'} added, ${preshipInfo.known} already loaded before${preshipInfo.updated ? `, ${preshipInfo.updated} re-scanned (newest scan kept)` : ''} · total loaded: <b>${preshipInfo.total}</b> parcels`;
+    if(preshipInfo.boxedKept || preshipInfo.boxedUnknown){
+      logHtml += `<br>${preshipInfo.boxedKept + preshipInfo.boxedUnknown} parcel(s) show a bulk box operation instead of a scan (${BULK_SAME_SECOND}+ parcels, same person, same second)`
+        + (preshipInfo.boxedKept ? ` — ${preshipInfo.boxedKept} keep their earlier real scan` : '')
+        + (preshipInfo.boxedUnknown ? `<br><span style="color:var(--yellow)">${preshipInfo.boxedUnknown} were already boxed before they were ever loaded — the real scanner is unknown, not counted. Copy from TMS more often (before cartons are closed).</span>` : '');
+    }
+    if(preshipInfo.purged){
+      logHtml += `<br>${preshipInfo.purged} earlier-saved carton-close record(s) removed from the totals`;
+    }
+  }
+  if(notScannedYet){
+    logHtml += `<br>${notScannedYet} parcel${notScannedYet===1?'':'s'} not scanned at pre-ship yet (last operation by SYSTEM) — not counted`;
+  }
+  if(singleColMissing){
+    logHtml += `<br><span style="color:var(--yellow)">${singleColMissing} file(s) without the <b>Single-item parcel</b> column — single / multi % is not available for them</span>`;
+  }
+  if(duplicateRows){
+    logHtml += `<br>${duplicateRows} duplicate row${duplicateRows===1?'':'s'} skipped (same parcel, person and time)`;
+  }
+  if(newZonesSeen.size){
+    logHtml += `<br><span style="color:var(--yellow)">${newZonesSeen.size} new ${MODE_TEXT[mode].zoneWord}${newZonesSeen.size===1?'':'s'} found — see "${MODE_TEXT[mode].zonesTitle}" on the Settings tab</span>`;
+  }
+  if(fileErrors.length){
+    logHtml += `<br><span style="color:var(--red)">${fileErrors.join('<br>')}</span>`;
+  }
+  document.getElementById('importLog').innerHTML = logHtml;
+  showToast(`<b>Import complete</b><br>${totalPicks} ${unitLabel}, hours: ${hoursTxt}`);
+  renderResult();
+  renderBatchList();
+}
+
+// Pre-ship: add this file's parcels to everything loaded before, then rebuild the hours from all parcels.
+// Marks rows that share person + second with many others (a carton close) even without a status column.
+function markBulkClusters(rawPicks){
+  const count = {};
+  rawPicks.forEach(p => { const k = p.operator + '|' + p.ts.getTime(); count[k] = (count[k]||0) + 1; });
+  rawPicks.forEach(p => { if(count[p.operator + '|' + p.ts.getTime()] >= BULK_SAME_SECOND) p.bulk = true; });
+}
+// Removes carton-close records saved by older versions (many parcels, same person, same second).
+function purgeBulkFromStore(store){
+  const count = {};
+  Object.values(store).forEach(r => { const k = r[0] + '|' + r[1]; count[k] = (count[k]||0) + 1; });
+  let purged = 0;
+  Object.keys(store).forEach(key => { const r = store[key]; if(count[r[0] + '|' + r[1]] >= BULK_SAME_SECOND){ delete store[key]; purged++; } });
+  return purged;
+}
+function rebuildPreshipDays(){
+  const prevMode = mode;
+  mode = 'preship';   // zone filter and day storage both depend on the current mode
+  const all = Object.values(state.preship.parcels || {})
+    .filter(r => isZoneAllowed(r[2]))
+    .map(r => ({ operator: r[0], ts: new Date(r[1] * 1000), isShort: false, qty: 1, zone: r[2] }));
+  state.preship.days = {};
+  mergeBuckets(buildBuckets(all));
+  mode = prevMode;
+}
+
+// ---------- pre-ship import batches (each paste can be deleted on its own) ----------
+function renderBatchList(){
+  const el = document.getElementById('batchList');
+  if(!el) return;
+  if(mode !== 'preship'){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const store = state.preship.parcels || {};
+  const counts = {};
+  Object.values(store).forEach(r => { const id = r[3] || 'legacy'; counts[id] = (counts[id]||0) + 1; });
+  const batches = (state.preship.batches || []).filter(b => counts[b.id]);
+  if(counts.legacy) batches.unshift({ id: 'legacy', name: 'Loaded before batch tracking', at: 0 });
+  if(!batches.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const fmt = t => { if(!t) return '—'; const d = new Date(t); return d.toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit' }) + ' ' + d.toTimeString().slice(0,5); };
+  el.style.display = '';
+  el.innerHTML = `<div class="batch-head"><span>Loaded pastes / files</span><span>${batches.length}</span></div>`
+    + batches.slice().reverse().map(b => `<div class="batch-row"><span class="bname" title="${escapeHtml(b.name)}">${escapeHtml(b.name)}</span>`
+      + `<span class="bmeta">${fmt(b.at)} · ${counts[b.id]} parcels</span>`
+      + `<button type="button" data-batch="${escapeHtml(b.id)}">Delete</button></div>`).join('');
+}
+document.getElementById('batchList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-batch]');
+  if(!btn) return;
+  const id = btn.dataset.batch;
+  const store = state.preship.parcels || {};
+  const keys = Object.keys(store).filter(k => (store[k][3] || 'legacy') === id);
+  const b = (state.preship.batches || []).find(x => x.id === id);
+  const name = b ? b.name : 'Loaded before batch tracking';
+  if(!confirm(`Delete "${name}"? ${keys.length} parcel(s) from it will be removed from the results.`)) return;
+  keys.forEach(k => delete store[k]);
+  state.preship.batches = (state.preship.batches || []).filter(x => x.id !== id);
+  rebuildPreshipDays();
+  await saveDays();
+  refreshDateSelector();
+  renderResult();
+  renderBatchList();
+  showToast(`<b>Deleted</b><br>${keys.length} parcels from «${escapeHtml(name)}»`);
+});
+
+function mergePreshipParcels(rawPicks, batchName){
+  const store = state.preship.parcels || (state.preship.parcels = {});
+  const batchId = 'b' + Date.now().toString(36);
+  const purged = purgeBulkFromStore(store);
+  let added = 0, updated = 0, known = 0, boxedKept = 0, boxedUnknown = 0;
+  rawPicks.forEach(p => {
+    const key = p.pkg || (p.operator + '|' + p.ts.getTime());
+    const sec = Math.round(p.ts.getTime() / 1000);
+    const old = store[key];
+    // A carton close never creates or replaces a scan — keep whatever real scan we saw earlier.
+    if(p.bulk){ if(old) boxedKept++; else boxedUnknown++; return; }
+    if(!old){ store[key] = [p.operator, sec, p.zone, batchId]; added++; }
+    else if(sec > old[1]){ store[key] = [p.operator, sec, p.zone, batchId]; updated++; }
+    else known++;
+  });
+  if(added || updated){
+    const batches = state.preship.batches || (state.preship.batches = []);
+    batches.push({ id: batchId, name: batchName || 'import', at: Date.now() });
+  }
+  rebuildPreshipDays();
+  return { added, updated, known, boxedKept, boxedUnknown, purged, total: Object.keys(store).length };
+}
+
+function buildBuckets(rawPicks){
+  const byOp = {};
+  rawPicks.forEach(p=>{ (byOp[p.operator] = byOp[p.operator] || []).push(p); });
+  const buckets = {};
+  Object.keys(byOp).forEach(opName=>{
+    const list = byOp[opName].sort((a,b)=>a.ts-b.ts);
+    list.forEach((p,i)=>{
+      const dKey = dateKeyOf(p.ts), hour = hourOf(p.ts);
+      const key = dKey+'|'+hour+'|'+opName;
+      if(!buckets[key]) buckets[key] = { date:dKey, hour, operator:opName, picks:0, lines:0, shortPicks:0, minutes:0, firstDt:p.ts, lastDt:p.ts, gaps:[], zoneCounts:{}, singleParcels:0, multiParcels:0, singleItems:0, multiItems:0, hasSingle:false };
+      const b = buckets[key];
+      b.picks += p.qty;
+      b.lines++;
+      if(p.isShort) b.shortPicks++;
+      if(p.single === 1){ b.singleParcels++; b.singleItems += p.qty; b.hasSingle = true; }
+      else if(p.single === 0){ b.multiParcels++; b.multiItems += p.qty; b.hasSingle = true; }
+      if(p.zone) b.zoneCounts[p.zone] = (b.zoneCounts[p.zone]||0) + p.qty;
+      if(p.ts < b.firstDt) b.firstDt = p.ts;
+      if(p.ts > b.lastDt) b.lastDt = p.ts;
+      if(i>0){
+        const prev = list[i-1];
+        const gapMin = (p.ts - prev.ts)/60000;
+        if(gapMin>=0){
+          if(gapMin<=settings.idleThreshold || p.isShort || prev.isShort){
+            b.minutes += gapMin;
+          }else{
+            b.gaps.push({ start:prev.ts, end:p.ts, minutes:Math.round(gapMin) });
+          }
+        }
+      }
+    });
+  });
+  return buckets;
+}
+
+function mergeBuckets(buckets){
+  const days = currentDays();
+  // dates that will exist right after this merge: already-saved dates + dates present in this batch
+  const willExist = new Set(Object.keys(days));
+  Object.values(buckets).forEach(b=>willExist.add(b.date));
+
+  Object.values(buckets).forEach(b=>{
+    // Early-morning hours (00:00–04:59) continue the previous date's shift if that
+    // previous date already has (or is about to get) data — otherwise they stay on
+    // their own date as its first hour.
+    let targetDate = b.date;
+    let effHour = b.hour;
+    if(b.hour <= 4){
+      const pd = prevDateKey(b.date);
+      if(willExist.has(pd)){
+        targetDate = pd;
+        effHour = b.hour + 24; // sorts after 23:00 while hourLabel() still displays it as 00:xx–01:xx etc.
+      }
+    }
+    ensureDate(targetDate);
+    const day = days[targetDate];
+    if(!day.hours.includes(effHour)) day.hours.push(effHour);
+    if(!day.operatorOrder.includes(b.operator)) day.operatorOrder.push(b.operator);
+    if(!day.data[effHour]) day.data[effHour] = {};
+    const zones = Object.keys(b.zoneCounts)
+      .map(z=>({ zone:z, qty:b.zoneCounts[z] }))
+      .sort((a,b2)=>b2.qty-a.qty);
+    day.data[effHour][b.operator] = {
+      picks: b.picks,
+      shortPicks: b.shortPicks,
+      minutes: b.minutes,
+      firstTime: fmtTime(b.firstDt),
+      lastTime: fmtTime(b.lastDt),
+      gaps: b.gaps.map(g=>({ start:fmtTime(g.start), end:fmtTime(g.end), minutes:g.minutes })),
+      zones: zones,
+      lowConf: b.lines<=1,
+      ...(b.hasSingle ? { singleParcels: b.singleParcels, multiParcels: b.multiParcels, singleItems: b.singleItems, multiItems: b.multiItems } : {})
+    };
+  });
+}
+
+// ---------- settings ----------
+document.getElementById('saveSettingsBtn').addEventListener('click', async ()=>{
+  settings.idleThreshold = parseFloat(document.getElementById('set-idle').value)||8;
+  if(!settings.targetByMode || typeof settings.targetByMode !== 'object') settings.targetByMode = {};
+  settings.targetByMode[mode] = Math.max(0, parseFloat(document.getElementById('set-target').value)||0);
+  if(mode === 'packing'){
+    settings.targetSingle = Math.max(0, parseFloat(document.getElementById('set-target-single').value)||0);
+    settings.targetMulti = Math.max(0, parseFloat(document.getElementById('set-target-multi').value)||0);
+    const pure = parseFloat(document.getElementById('set-pure').value);
+    settings.pureThreshold = isFinite(pure) ? Math.min(100, Math.max(51, pure)) : 100;
+    document.getElementById('set-pure').value = settings.pureThreshold;
+  }
+  await saveSettings();
+  renderResult();
+  showToast('Settings saved');
+});
+
+function renderZoneGrid(){
+  const grid = document.getElementById('zoneGrid');
+  const g = zoneGroupOf(mode);
+  const grp = settings.zoneRules[g] || {};
+  const zones = Object.keys(grp).sort();
+  const countEl = document.getElementById('zonesCount');
+  // stations really used on the selected date (the list itself keeps every station ever seen in any import)
+  const sd = selectedDate[mode], day = sd && currentDays()[sd];
+  const used = new Set();
+  if(day) Object.values(day.data || {}).forEach(hr => Object.values(hr).forEach(r => (r.zones || []).forEach(z => used.add(z.zone))));
+  const countText = () => zones.length
+    ? `${zones.length} seen in all imports${day ? ` · ${zones.filter(z => used.has(z)).length} used on ${sd}` : ''} · ${zones.filter(z=>grp[z]).length} counted`
+    : 'no stations yet';
+  if(countEl) countEl.textContent = countText();
+  const emptyMsg = g==='packing'
+    ? 'Packing stations will appear here after the first file import.'
+    : 'Carriers will appear here after the first file import.';
+  const bulkBtns = document.getElementById('zoneBulkBtns');
+  if(bulkBtns) bulkBtns.style.display = zones.length ? '' : 'none';
+  if(zones.length===0){ grid.innerHTML = `<div class="hint">${emptyMsg}</div>`; return; }
+  const chip = z => {
+    const checked = grp[z] ? 'checked' : '';
+    const idle = day && !used.has(z);
+    return `<label class="zone-chip"${idle ? ` style="opacity:.4" title="Not used on ${escapeHtml(sd)}"` : ''}><input type="checkbox" data-zone="${escapeHtml(z)}" ${checked}> ${escapeHtml(g === 'packing' ? z.slice(lineOfStation(z).length).replace(/^-/, '') || z : z)}</label>`;
+  };
+  if(g === 'packing'){
+    // grouped by line: "DBT-WRO01001-016" → line DBT-WRO01001, station 016
+    const byLine = {};
+    zones.forEach(z => { (byLine[lineOfStation(z)] = byLine[lineOfStation(z)] || []).push(z); });
+    grid.innerHTML = Object.keys(byLine).sort().map(l => {
+      const list = byLine[l];
+      const u = list.filter(z => used.has(z)).length;
+      return `<div style="grid-column:1/-1;margin-top:8px;font:600 12px 'IBM Plex Mono',monospace;color:var(--accent)">${escapeHtml(l)} <span class="op-name">· ${list.length} stations${day ? ` · ${u} used on ${escapeHtml(sd)}` : ''}</span></div>` + list.map(chip).join('');
+    }).join('');
+  } else {
+    grid.innerHTML = zones.map(chip).join('');
+  }
+  grid.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', async ()=>{
+      settings.zoneRules[g][cb.dataset.zone] = cb.checked;
+      await saveSettings();
+      if(countEl) countEl.textContent = countText();
+      await applyZoneChange();
+    });
+  });
+}
+// Pre-ship keeps every parcel, so a station/carrier change can be applied right away.
+// Packing keeps only hourly totals — the change applies on the next import.
+async function applyZoneChange(){
+  if(mode !== 'preship') return;
+  rebuildPreshipDays();
+  await saveDays();
+  refreshDateSelector();
+  renderResult();
+}
+document.getElementById('zoneBulkBtns').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-zones-all]');
+  if(!btn) return;
+  const on = btn.dataset.zonesAll === 'on';
+  const g = zoneGroupOf(mode);
+  const grp = settings.zoneRules[g] || (settings.zoneRules[g] = {});
+  const zones = Object.keys(grp);
+  if(!zones.length) return;
+  zones.forEach(z => { grp[z] = on; });
+  await saveSettings();
+  renderZoneGrid();
+  await applyZoneChange();
+  const word = MODE_TEXT[mode].zoneWord;
+  showToast(on
+    ? `<b>All ${zones.length} ${word}s enabled</b>${mode === 'packing' ? '<br>Applies on the next import.' : ''}`
+    : `<b>All ${zones.length} ${word}s disabled</b><br>${mode === 'packing' ? 'Nothing will be counted on the next import until you enable some.' : 'Nothing is counted until you enable some.'}`);
+});
+
+function renderExcludeList(){
+  const el = document.getElementById('excludeList');
+  const list = settings.excludedOperators || [];
+  if(!list.length){ el.innerHTML = '<div class="hint">Nobody is hidden.</div>'; return; }
+  el.innerHTML = `<div class="hint" style="grid-column:1/-1;margin-top:10px;"><b>${list.length}</b> ${list.length === 1 ? 'person' : 'people'} hidden</div>` + list.map(id => `<div class="zone-chip" style="justify-content:space-between;"><span>${escapeHtml(id)}</span><button type="button" class="btn ghost" data-unexclude="${escapeHtml(id)}" title="Show again" style="padding:2px 8px;">✕</button></div>`).join('');
+  el.querySelectorAll('[data-unexclude]').forEach(btn => btn.addEventListener('click', async () => {
+    settings.excludedOperators = settings.excludedOperators.filter(x => x !== btn.dataset.unexclude);
+    await saveSettings();
+    renderExcludeList();
+    renderResult();
+    showToast(`<b>${escapeHtml(btn.dataset.unexclude)}</b> is visible in results again`);
+  }));
+}
+document.getElementById('excludeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const input = document.getElementById('excludeInput');
+  const id = normalizeOpId(input.value);
+  if(!id) return;
+  if(!Array.isArray(settings.excludedOperators)) settings.excludedOperators = [];
+  if(settings.excludedOperators.includes(id)){ showToast(`<b>${escapeHtml(id)}</b> is already hidden`); input.value=''; return; }
+  settings.excludedOperators.push(id);
+  settings.excludedOperators.sort();
+  await saveSettings();
+  input.value = '';
+  renderExcludeList();
+  renderResult();
+  showToast(`<b>${escapeHtml(id)}</b> hidden from results`);
+});
+
+// Bulk list: every token that looks like an ID (letters/digits, contains a digit). Names in a 2nd column are ignored.
+function parseIdList(text){
+  return [...new Set(String(text || '').split(/[\s,;]+/).map(normalizeOpId)
+    .filter(t => t.length >= 4 && /\d/.test(t) && /^[A-Z0-9_-]+$/.test(t)))];
+}
+document.getElementById('excludeBulkBtn').addEventListener('click', async () => {
+  const box = document.getElementById('excludeBulk');
+  const ids = parseIdList(box.value);
+  if(!ids.length){ showToast('<b>No IDs found</b><br>Paste IDs like POL083124, one per line.'); return; }
+  if(!Array.isArray(settings.excludedOperators)) settings.excludedOperators = [];
+  const before = new Set(settings.excludedOperators);
+  const added = ids.filter(id => !before.has(id));
+  settings.excludedOperators = [...before, ...added].sort();
+  await saveSettings();
+  box.value = '';
+  renderExcludeList();
+  renderResult();
+  showToast(`<b>${added.length} ${added.length === 1 ? 'person' : 'people'} hidden</b>${ids.length - added.length ? `<br>${ids.length - added.length} were already hidden` : ''}`);
+});
+document.getElementById('excludeClearBtn').addEventListener('click', async () => {
+  const n = (settings.excludedOperators || []).length;
+  if(!n){ showToast('Nobody is hidden'); return; }
+  if(!confirm(`Show all ${n} hidden people in the results again?`)) return;
+  settings.excludedOperators = [];
+  await saveSettings();
+  renderExcludeList();
+  renderResult();
+  showToast(`<b>${n} people</b> are visible again`);
+});
+
+// ---------- warnings journal ----------
+// settings.warnings = { "POL083124": [{ id, date, mode, reason, note, at }] }
+const WARN_REASONS = ['Low UPH (below target)', 'Idle time / long gaps', 'Late start / early leave', 'Quality / mistakes', 'Other'];
+const KIND_REASON = { uph: 0, idle: 1, late: 2, other: 4 };
+function warningsOf(op){
+  const arr = (settings.warnings || {})[normalizeOpId(op)] || [];
+  return arr.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (a.at || 0) - (b.at || 0));
+}
+function warnBadgeHtml(op){
+  const n = warningsOf(op).length;
+  return n ? ` <span class="warn-badge" title="${n} warning${n === 1 ? '' : 's'} on record">⚠ ${n}</span>` : '';
+}
+async function addWarning(op, reason, note){
+  const id = normalizeOpId(op);
+  if(!settings.warnings || typeof settings.warnings !== 'object') settings.warnings = {};
+  (settings.warnings[id] = settings.warnings[id] || []).push({
+    id: 'w' + Date.now().toString(36), date: selectedDate[mode] || shiftDateNow(), mode, reason, ...(note ? { note } : {}), at: Date.now()
+  });
+  await saveSettings();
+}
+async function deleteWarning(op, wid){
+  const id = normalizeOpId(op);
+  const arr = ((settings.warnings || {})[id] || []).filter(w => w.id !== wid);
+  if(arr.length) settings.warnings[id] = arr; else delete settings.warnings[id];
+  await saveSettings();
+}
+function warnBoxHtml(op){
+  const list = warningsOf(op);
+  const sugg = whyReasons(op).day.filter(x => x.sev === 'bad');
+  return `<div class="warn-box" data-warn-op="${escapeHtml(op)}">
+    <div class="warn-title">⚠ Warnings <span class="op-name">· ${list.length ? `${list.length} on record` : 'none yet'}</span></div>
+    ${list.length ? `<div class="warn-list">${list.map(w => `<div class="warn-item"><span><b>${escapeHtml(w.date)}</b>${w.mode ? ` <span class="op-name">(${escapeHtml(MODE_LABELS[w.mode] ? MODE_LABELS[w.mode].modeName : w.mode)})</span>` : ''} · ${escapeHtml(w.reason)}${w.note ? ` — <span class="op-name">${escapeHtml(w.note)}</span>` : ''}</span><button type="button" data-warn-del="${escapeHtml(w.id)}" title="Remove this warning">✕</button></div>`).join('')}</div>` : ''}
+    ${sugg.length ? `<div class="warn-sugg"><span class="op-name">Suggested (click to fill in):</span>${sugg.map(s => `<button type="button" class="warn-chip" data-warn-fill="${escapeHtml(s.kind)}" data-warn-text="${escapeHtml(s.text)}">${escapeHtml(s.text)}</button>`).join('')}</div>` : ''}
+    <div class="warn-form">
+      <select class="warn-reason">${WARN_REASONS.map(r => `<option>${escapeHtml(r)}</option>`).join('')}</select>
+      <input type="text" class="warn-note" placeholder="Note (optional)">
+      <button type="button" class="btn" data-warn-add="1">Add warning · ${escapeHtml(selectedDate[mode] || '')}</button>
+      <button type="button" class="btn ghost" data-card="1">🖨 Employee card</button>
+    </div>
+  </div>`;
+}
+function fillWarnSlot(slot){ if(slot) slot.innerHTML = warnBoxHtml(slot.dataset.op); }
+function renderWarnJournal(){
+  const el = document.getElementById('warnJournal');
+  if(!el) return;
+  const q = (document.getElementById('warnSearch').value || '').trim().toUpperCase();
+  const all = Object.entries(settings.warnings || {}).flatMap(([op, arr]) => (arr || []).map(w => ({ op, ...w })));
+  if(!all.length){ el.innerHTML = '<div class="hint">No warnings yet.</div>'; return; }
+  const countBy = {};
+  all.forEach(w => { countBy[w.op] = (countBy[w.op] || 0) + 1; });
+  const list = all.filter(w => matchesText(w.op, q))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.at || 0) - (a.at || 0));
+  if(!list.length){ el.innerHTML = `<div class="hint">No warnings match “${escapeHtml(q)}”.</div>`; return; }
+  el.innerHTML = `<div class="hint" style="margin:0 0 8px;">${all.length} warning${all.length === 1 ? '' : 's'} · ${Object.keys(countBy).length} people</div>
+    <div class="attendance-scroll"><table class="attendance-table rating-table"><thead><tr><th class="l">Date</th><th class="l">Operator</th><th class="l">Process</th><th class="l">Reason</th><th class="l">Note</th><th class="r">Total</th><th></th></tr></thead><tbody>${
+    list.map(w => `<tr><td class="l">${escapeHtml(w.date)}</td><td class="l">${escapeHtml(w.op)}${nameOf(w.op) ? ` <span class="op-name">· ${escapeHtml(nameOf(w.op))}</span>` : ''}</td><td class="l">${escapeHtml(MODE_LABELS[w.mode] ? MODE_LABELS[w.mode].modeName : '—')}</td><td class="l">${escapeHtml(w.reason)}</td><td class="l" style="white-space:normal;max-width:320px;">${escapeHtml(w.note || '')}</td><td class="r">${countBy[w.op]}${countBy[w.op] >= 2 ? ' <span class="warn-badge">repeat</span>' : ''}</td><td><button type="button" class="wj-del" data-wj-op="${escapeHtml(w.op)}" data-wj-id="${escapeHtml(w.id)}" title="Remove">✕</button></td></tr>`).join('')
+  }</tbody></table></div>`;
+}
+document.getElementById('warnSearch').addEventListener('input', renderWarnJournal);
+document.getElementById('warnJournal').addEventListener('click', async e => {
+  const b = e.target.closest('[data-wj-id]');
+  if(!b || !confirm(`Remove this warning for ${b.dataset.wjOp}?`)) return;
+  await deleteWarning(b.dataset.wjOp, b.dataset.wjId);
+  renderWarnJournal();
+  renderResult();
+});
+
+// ---------- why could the result be lower? ("?" badge + employee card) ----------
+let teamCache = null;
+function teamStats(day, hours){
+  const key = mode + '|' + selectedDate[mode];
+  if(teamCache && teamCache.key === key) return teamCache.v;
+  let p = 0, m = 0, sI = 0, mI = 0, gapMin = 0, first = null, last = null, n = 0;
+  visibleOps(day.operatorOrder).forEach(o => {
+    let any = false;
+    hours.forEach(h => {
+      const r = day.data[h] && day.data[h][o];
+      if(!r) return;
+      any = true;
+      p += r.picks || 0; m += r.minutes || 0; sI += r.singleItems || 0; mI += r.multiItems || 0;
+      gapMin += realGaps(selectedDate[mode], h, r.gaps).reduce((s, g) => s + g.idle, 0);
+      const f = absMin(h, r.firstTime), l = absMin(h, r.lastTime);
+      if(f != null && (first == null || f < first)) first = f;
+      if(l != null && (last == null || l > last)) last = l;
+    });
+    if(any) n++;
+  });
+  const v = { picks: p, minutes: m, uph: uphOf(p, m), people: n, avgPicks: n ? p / n : 0, avgMinutes: n ? m / n : 0, avgGapMin: n ? gapMin / n : 0,
+    singleShare: (sI + mI) ? sI / (sI + mI) : null, first, last };
+  teamCache = { key, v };
+  return v;
+}
+const hm = h => hourLabel(h).slice(0, 5);
+// Returns { day: [...], hour: [...] }, each item { sev: 'bad' | 'mid' | 'info', kind, text }.
+function whyReasons(op, focusHour){
+  const sd = selectedDate[mode], day = sd && currentDays()[sd];
+  if(!day) return { day: [], hour: [] };
+  const hours = [...day.hours].sort((a, b) => a - b);
+  const unit = MODE_LABELS[mode].unitCap.toLowerCase();
+  const t = operatorTotals(day, hours, op), team = teamStats(day, hours), tt = targetFor(t);
+  const out = [], add = (sev, kind, text) => out.push({ sev, kind, text });
+  const active = hours.filter(h => day.data[h] && day.data[h][op]);
+
+  if(t.uph == null) add('mid', 'uph', 'Less than 5 net working minutes, so UPH can\'t be calculated yet');
+  else if(tt){
+    const pct = Math.round(t.uph / tt * 100);
+    if(pct < 100) add(pct < 85 ? 'bad' : 'mid', 'uph', `UPH ${Math.round(t.uph)} = ${pct}% of the target ${Math.round(tt)}/h`);
+  }
+  if(t.uph != null && team.uph && t.uph < team.uph * 0.9) add('mid', 'uph', `UPH ${Math.round(t.uph)} vs team average ${Math.round(team.uph)} (${Math.round(t.uph / team.uph * 100)}%)`);
+
+  // idle gaps (pauses inside breaks are not counted)
+  const gaps = [];
+  active.forEach(h => realGaps(sd, h, day.data[h][op].gaps).forEach(g => gaps.push(g)));
+  if(gaps.length){
+    const big = gaps.reduce((a, b) => (b.idle > a.idle ? b : a));
+    const idleMin = gaps.reduce((s, g) => s + g.idle, 0);
+    const share = Math.round(idleMin / Math.max(1, idleMin + t.minutes) * 100);
+    add(idleMin >= 30 ? 'bad' : 'mid', 'idle', `${gaps.length} idle gap${gaps.length === 1 ? '' : 's'} (no scan for more than ${settings.idleThreshold} min): ${idleMin} min in total, ${share}% of the time. Longest ${big.start}–${big.end} (${big.idle} min)${team.avgGapMin ? `. Team average: ${Math.round(team.avgGapMin)} min` : ''}`);
+  }
+  if(active.length){
+    const missing = hours.filter(h => h > active[0] && h < active[active.length - 1] && !(day.data[h] && day.data[h][op]));
+    if(missing.length) add('bad', 'idle', `No scans at all in ${missing.map(hm).join(', ')}: away, helping elsewhere or doing another task`);
+    const first = absMin(active[0], day.data[active[0]][op].firstTime);
+    const lastH = active[active.length - 1];
+    const last = absMin(lastH, day.data[lastH][op].lastTime);
+    if(first != null && team.first != null && first - team.first >= 20) add('mid', 'late', `First scan at ${fmtAbs(first)}, ${first - team.first} min after the first people (${fmtAbs(team.first)})`);
+    if(last != null && team.last != null && team.last - last >= 20) add('mid', 'late', `Last scan at ${fmtAbs(last)}, ${team.last - last} min before the newest data (${fmtAbs(team.last)})`);
+  }
+  // hours below target + longest streak
+  if(anyTarget()){
+    const below = []; let streak = 0, best = 0;
+    hours.forEach(h => {
+      const r = day.data[h] && day.data[h][op];
+      if(!r){ streak = 0; return; }
+      const u = uphOf(r.picks, r.minutes), x = targetFor(r);
+      if(x && u != null && u < x){ below.push(`${hm(h)} (${Math.round(u / x * 100)}%)`); streak++; best = Math.max(best, streak); }
+      else streak = 0;
+    });
+    if(below.length) add(best >= 3 ? 'bad' : 'mid', 'uph', `Below target in ${below.length} hour${below.length === 1 ? '' : 's'}: ${below.join(', ')}${best >= 3 ? `. ${best} hours in a row` : ''}`);
+  }
+  const brk = active.filter(h => breaksInHour(sd, h).length);
+  if(brk.length) add('info', 'other', `Break inside ${brk.map(hm).join(', ')}: those hours have less working time (not counted as idle)`);
+  if(mode === 'packing'){
+    const my = singleShare(t);
+    if(my != null && team.singleShare != null && Math.abs(my - team.singleShare) >= 0.1){
+      const more = my > team.singleShare;
+      add(more ? 'mid' : 'info', 'other', `${more ? 'More' : 'Less'} single-item work than the team: ${Math.round(my * 100)}% of items vs ${Math.round(team.singleShare * 100)}%. ${more
+        ? 'Single-item parcels give fewer items per hour' + (splitTargetsOn() ? ` (personal target is already lowered to ${Math.round(tt)}/h)` : ' (set Single / Multi targets in Settings to adjust the target)')
+        : 'Multi-item parcels give more items per hour, so UPH should be easier'}`);
+    }
+    const st = new Set();
+    active.forEach(h => (day.data[h][op].zones || []).forEach(z => st.add(z.zone)));
+    if(st.size > 1) add('info', 'other', `Worked on ${st.size} stations (${[...st].join(', ')}): moving between stations costs time`);
+  }
+  const lc = active.filter(h => day.data[h][op].lowConf);
+  if(lc.length) add('info', 'other', `Only 1 scan in ${lc.map(hm).join(', ')}: working time there can't be measured`);
+  const w = warningsOf(op);
+  if(w.length){ const lw = w[w.length - 1]; add('info', 'other', `${w.length} warning${w.length === 1 ? '' : 's'} on record. Last: ${lw.date}, ${lw.reason}`); }
+
+  // the selected hour
+  const hr = [], add2 = (sev, text) => hr.push({ sev, text });
+  const r = focusHour != null && day.data[focusHour] && day.data[focusHour][op];
+  if(r){
+    const h = focusHour, hs = h * 60;
+    const u = uphOf(r.picks, r.minutes), x = targetFor(r);
+    if(u != null && x && u < x) add2(u < x * 0.85 ? 'bad' : 'mid', `UPH ${Math.round(u)} = ${Math.round(u / x * 100)}% of the target ${Math.round(x)}/h`);
+    const gi = gapInfo(sd, h, r.gaps);
+    const f = absMin(h, r.firstTime), l = absMin(h, r.lastTime);
+    if(f != null && f - hs >= 10 && !gi.some(g => g.end === r.firstTime)) add2('mid', `First scan of this hour at ${r.firstTime}: ${f - hs} min without scans at the start`);
+    if(l != null && hs + 60 - l >= 10 && h !== hours[hours.length - 1]) add2('mid', `Last scan of this hour at ${r.lastTime}: ${hs + 60 - l} min without scans at the end`);
+    gi.filter(g => !g.isBreak).forEach(g => add2('bad', `Idle ${g.start}–${g.end} (${g.idle} min${g.brk ? `, plus ${g.brk} min break` : ''})`));
+    breaksInHour(sd, h).forEach(b => add2('info', `☕ ${breakText(b)}: ${b.inHour} min of this hour`));
+    if(r.minutes < 45 && !r.lowConf) add2('info', `Net working time ${fmt1(r.minutes)} of 60 min`);
+    if(mode === 'packing' && r.zones && r.zones.length > 1) add2('info', `${r.zones.length} stations this hour (${r.zones.map(z => z.zone).join(', ')})`);
+    if(r.lowConf) add2('info', 'Only 1 scan this hour');
+  }
+  return { day: out, hour: hr };
+}
+function whyListHtml(items){ return `<ul class="why-list">${items.map(x => `<li class="${x.sev}"><i></i><span>${escapeHtml(x.text)}</span></li>`).join('')}</ul>`; }
+function whyTipHtml(op, focusHour){
+  const { day, hour } = whyReasons(op, focusHour);
+  const n = nameOf(op);
+  let html = `<div class="why-name">${escapeHtml(op)}${n ? ` · ${escapeHtml(n)}` : ''}</div>`;
+  if(focusHour != null && hour.length) html += `<div class="why-h">This hour · ${hourLabel(focusHour)}</div>${whyListHtml(hour)}`;
+  html += `<div class="why-h">Whole shift · ${escapeHtml(selectedDate[mode] || '')}</div>`;
+  html += day.length ? whyListHtml(day) : '<div class="why-ok">✓ No clear reasons in the data, the numbers look normal.</div>';
+  html += `<div class="why-foot">🔴 main reason · 🟡 worth checking · 🔵 context. The data only shows scans: no stock, equipment problems, helping others or training are not visible here.</div>`;
+  return html;
+}
+function whyBtnHtml(op, h, bad){ return `<span class="why${bad ? ' has-bad' : ''}" data-why-op="${escapeHtml(op)}"${h != null ? ` data-why-hour="${h}"` : ''} tabindex="0">?</span>`; }
+const whyTip = document.getElementById('whyTip');
+function showWhy(el){
+  const h = el.dataset.whyHour;
+  whyTip.innerHTML = whyTipHtml(el.dataset.whyOp, h == null || h === '' ? null : Number(h));
+  whyTip.hidden = false;
+  const r = el.getBoundingClientRect(), w = whyTip.offsetWidth, ht = whyTip.offsetHeight;
+  const left = Math.min(window.innerWidth - w - 10, Math.max(10, r.left - 10));
+  let top = r.bottom + 8;
+  if(top + ht > window.innerHeight - 10) top = Math.max(10, r.top - ht - 8);
+  whyTip.style.left = left + 'px';
+  whyTip.style.top = top + 'px';
+}
+document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('.why'); if(el) showWhy(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest && e.target.closest('.why'); if(el && !el.contains(e.relatedTarget)) whyTip.hidden = true; });
+document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('why')) showWhy(e.target); });
+document.addEventListener('focusout', e => { if(e.target.classList && e.target.classList.contains('why')) whyTip.hidden = true; });
+document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('.why'); if(el){ e.stopPropagation(); if(whyTip.hidden) showWhy(el); else whyTip.hidden = true; } }, true);
+window.addEventListener('scroll', () => { whyTip.hidden = true; }, true);
+
+// ---------- employee card (print / save as PDF) ----------
+function showCard(op){
+  const sd = selectedDate[mode], day = sd && currentDays()[sd];
+  if(!day) return;
+  const hours = [...day.hours].sort((a, b) => a - b);
+  const unitCap = MODE_LABELS[mode].unitCap, unit = unitCap.toLowerCase();
+  const t = operatorTotals(day, hours, op), team = teamStats(day, hours), tt = targetFor(t);
+  const all = visibleOps(day.operatorOrder).map(o => ({ o, t: operatorTotals(day, hours, o) })).filter(x => x.t.active);
+  const rankP = all.slice().sort((a, b) => b.t.picks - a.t.picks).findIndex(x => x.o === op) + 1;
+  const withU = all.filter(x => x.t.uph != null).sort((a, b) => b.t.uph - a.t.uph);
+  const rankU = withU.findIndex(x => x.o === op) + 1;
+  const pct = (tt && t.uph != null) ? Math.round(t.uph / tt * 100) : null;
+  const cls = v => v == null ? '' : v >= 100 ? 'good' : v >= 85 ? 'mid' : 'bad';
+  const name = nameOf(op);
+  const showS = mode === 'packing' && singleShare(t) != null;
+  const kpi = (v, l, c = '') => `<div class="card-kpi"><b class="${c}">${v}</b><span>${l}</span></div>`;
+  const hourRows = hours.filter(h => day.data[h] && day.data[h][op]).map(h => {
+    const r = day.data[h][op], u = uphOf(r.picks, r.minutes), x = targetFor(r), p = (u != null && x) ? Math.round(u / x * 100) : null;
+    const ri = realGaps(sd, h, r.gaps);
+    return `<tr><td>${hourLabel(h)}${breaksInHour(sd, h).length ? ' ☕' : ''}</td><td class="r">${Math.round(r.picks)}</td><td class="r">${fmtUph(u)}</td><td class="r ${cls(p)}">${p == null ? '—' : p + '%'}</td>${showS ? `<td class="r">${singleShare(r) == null ? '—' : Math.round(singleShare(r) * 100) + '%'}</td>` : ''}<td class="r">${fmt1(r.minutes)}</td><td>${r.firstTime || ''}–${r.lastTime || ''}</td><td>${ri.length ? escapeHtml(ri.map(g => `${g.start}–${g.end} (${g.idle} min)`).join('; ')) : '—'}</td></tr>`;
+  }).join('');
+  const why = whyReasons(op).day;
+  const warns = warningsOf(op);
+  const cmp = (label, me, avg, fmt, higherBetter = true) => {
+    const ok = me == null || avg == null || !avg ? '' : ((higherBetter ? me >= avg : me <= avg) ? 'good' : 'bad');
+    return `<tr><td>${label}</td><td class="r ${ok}">${me == null ? '—' : fmt(me)}</td><td class="r">${avg == null ? '—' : fmt(avg)}</td></tr>`;
+  };
+  const html = `<div class="card-sheet">
+    <div class="card-head">
+      <div><div class="card-title">Employee card · ${escapeHtml(MODE_LABELS[mode].modeName)}</div><div class="card-name">${escapeHtml(name || op)}</div><div class="card-sub">${escapeHtml(op)} · shift ${escapeHtml(sd)} · hours ${hours.length ? `${hm(hours[0])}–${hourLabel(hours[hours.length - 1]).slice(6)}` : '—'}</div></div>
+      <div class="card-meta">Outbound Tracker<br>printed ${new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+    </div>
+    <div class="card-kpis">
+      ${kpi(Math.round(t.picks), `${unit}`)}
+      ${kpi(fmtUph(t.uph), 'UPH', cls(pct))}
+      ${kpi(tt ? Math.round(tt) : '—', tt ? 'target UPH' : 'no target set')}
+      ${kpi(pct == null ? '—' : pct + '%', 'of target', cls(pct))}
+      ${kpi(fmtHM(t.minutes), 'net working time')}
+      ${kpi(`${t.gaps} · ${Math.round(t.gapMin)}m`, 'idle gaps · minutes', t.gapMin >= 30 ? 'bad' : '')}
+      ${kpi(`${t.active}/${hours.length}`, 'hours active')}
+      ${kpi(rankU ? `${rankU}/${withU.length}` : '—', `rank by UPH (by ${unit}: ${rankP}/${all.length})`)}
+    </div>
+    <h4>Compared with the team (${team.people} people)</h4>
+    <table><thead><tr><th>Metric</th><th class="r">This person</th><th class="r">Team average</th></tr></thead><tbody>
+      ${cmp(`${unitCap}`, t.picks, team.avgPicks, v => Math.round(v))}
+      ${cmp('UPH', t.uph, team.uph, v => Math.round(v))}
+      ${cmp('Net working time', t.minutes, team.avgMinutes, fmtHM)}
+      ${cmp('Idle minutes', t.gapMin, team.avgGapMin, v => Math.round(v) + ' min', false)}
+      ${showS ? `<tr><td>Single-item share (items)</td><td class="r">${Math.round(singleShare(t) * 100)}%</td><td class="r">${team.singleShare == null ? '—' : Math.round(team.singleShare * 100) + '%'}</td></tr>` : ''}
+    </tbody></table>
+    <h4>Hour by hour</h4>
+    <table><thead><tr><th>Hour</th><th class="r">${escapeHtml(unitCap)}</th><th class="r">UPH</th><th class="r">% target</th>${showS ? '<th class="r">Single %</th>' : ''}<th class="r">Net min</th><th>First–last</th><th>Idle gaps</th></tr></thead><tbody>${hourRows}</tbody></table>
+    <h4>What lowered the result</h4>
+    ${why.length ? `<ul class="card-why">${why.map(x => `<li class="w-${x.sev}">${escapeHtml(x.text)}</li>`).join('')}</ul>` : '<div>No clear reasons in the data.</div>'}
+    <h4>Warnings history</h4>
+    ${warns.length ? `<table><thead><tr><th>Date</th><th>Process</th><th>Reason</th><th>Note</th></tr></thead><tbody>${warns.map(w => `<tr><td>${escapeHtml(w.date)}</td><td>${escapeHtml(MODE_LABELS[w.mode] ? MODE_LABELS[w.mode].modeName : '—')}</td><td>${escapeHtml(w.reason)}</td><td>${escapeHtml(w.note || '')}</td></tr>`).join('')}</tbody></table>` : '<div>No warnings.</div>'}
+    <div class="card-sign"><div>Employee signature</div><div>Supervisor signature</div><div>Date</div></div>
+  </div>`;
+  const modal = document.getElementById('cardModal');
+  modal.innerHTML = `<div class="card-actions"><span class="hint">In the print window choose “Save as PDF” to get a file.</span><button type="button" class="btn" data-card-print>🖨 Print / Save as PDF</button><button type="button" class="btn ghost" data-card-close style="background:#fff;color:#1d2430;">Close</button></div>${html}`;
+  modal.hidden = false;
+  whyTip.hidden = true;
+}
+document.getElementById('cardModal').addEventListener('click', e => {
+  if(e.target.closest('[data-card-print]')){ window.print(); return; }
+  if(e.target.closest('[data-card-close]') || e.target.id === 'cardModal') document.getElementById('cardModal').hidden = true;
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape') document.getElementById('cardModal').hidden = true; });
+
+// ---------- reset ----------
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  const modeLabel = MODE_LABELS[mode].modeName;
+  if(!confirm(`Reset all accumulated ${modeLabel} results for every date? This cannot be undone.`)) return;
+  state[mode].days = {};
+  if(mode === 'preship'){ state.preship.parcels = {}; state.preship.batches = []; }
+  await saveDays();
+  refreshDateSelector();
+  renderResult();
+  document.getElementById('importLog').innerHTML = '';
+  renderBatchList();
+  showToast('Result reset');
+});
+
+// ---------- employee names ----------
+let showNames = true;
+try{ showNames = localStorage.getItem('outboundapp:showNames') !== 'off'; }catch(e){}
+function nameOf(op){ return (settings.names && settings.names[normalizeOpId(op)]) || ''; }
+function opLabelHtml(op){
+  const n = showNames ? nameOf(op) : '';
+  return escapeHtml(op) + (n ? ` <span class="op-name">· ${escapeHtml(n)}</span>` : '') + warnBadgeHtml(op);
+}
+// One person per line: ID, then a tab / comma / semicolon / space, then the name.
+function parseNames(text){
+  const out = {}; let bad = 0;
+  String(text || '').split(/\r?\n/).forEach(line => {
+    const l = line.trim();
+    if(!l) return;
+    const m = l.match(/^([A-Za-z_-]*\d[A-Za-z0-9_-]*)[\t,; ]+(.+)$/);   // the ID must contain a digit (e.g. POL083124)
+    if(m) out[normalizeOpId(m[1])] = m[2].trim(); else bad++;
+  });
+  return { names: out, bad };
+}
+function namesToText(){
+  return Object.entries(settings.names || {}).sort((a, b) => a[0].localeCompare(b[0])).map(([id, n]) => `${id}\t${n}`).join('\n');
+}
+function updateNamesUi(){
+  const btn = document.getElementById('namesToggle');
+  btn.textContent = showNames ? '👤 Names: On' : '👤 Names: Off';
+  btn.classList.toggle('on', showNames);
+  btn.title = showNames ? 'Hide employee names' : 'Show employee names';
+  const count = Object.keys(settings.names || {}).length;
+  document.getElementById('namesCount').textContent = count ? `${count} name${count === 1 ? '' : 's'} saved` : 'no names yet';
+}
+document.getElementById('namesToggle').addEventListener('click', () => {
+  showNames = !showNames;
+  try{ localStorage.setItem('outboundapp:showNames', showNames ? 'on' : 'off'); }catch(e){}
+  updateNamesUi();
+  renderResult();
+  if(showNames && !Object.keys(settings.names || {}).length) showToast('No names saved yet — add them on the <b>Settings</b> tab (Employee names).');
+});
+document.getElementById('saveNamesBtn').addEventListener('click', async () => {
+  const { names, bad } = parseNames(document.getElementById('namesInput').value);
+  settings.names = names;
+  await saveSettings();
+  document.getElementById('namesInput').value = namesToText();
+  updateNamesUi();
+  renderResult();
+  showToast(`<b>${Object.keys(names).length} names saved</b>${bad ? `<br><span style="color:var(--yellow)">${bad} line(s) skipped — use “ID name” per line</span>` : ''}`);
+});
+
+// ---------- breaks ----------
+// settings.breaks = { "2026-11-28": [{ start:"21:00", end:"21:30", label:"Lunch" }] } — keyed by shift date.
+const NIGHT_END_MIN = 6 * 60;   // times before 06:00 belong to the night part of the shift date (hours 24+)
+function breaksFor(date){ return (settings.breaks && settings.breaks[date]) || []; }
+function breakRange(b){
+  let s = parseHM(b.start), e = parseHM(b.end);
+  if(s == null || e == null) return null;
+  if(s < NIGHT_END_MIN) s += 1440;
+  if(e < NIGHT_END_MIN) e += 1440;
+  if(e <= s) e += 1440;
+  return [s, e];
+}
+function overlapMin(a1, a2, b1, b2){ return Math.max(0, Math.min(a2, b2) - Math.max(a1, b1)); }
+function breaksInHour(date, h){
+  return breaksFor(date).map(b => ({ b, r: breakRange(b) }))
+    .filter(x => x.r && overlapMin(h * 60, h * 60 + 60, x.r[0], x.r[1]) > 0)
+    .map(x => ({ ...x.b, inHour: overlapMin(h * 60, h * 60 + 60, x.r[0], x.r[1]) }));
+}
+function breakText(b){ return `${b.label || 'Break'} ${b.start}–${b.end}`; }
+function breakBadgeHtml(date, h){
+  return breaksInHour(date, h).map(b => `<small class="brk-badge">☕ ${escapeHtml(breakText(b))} · ${b.inHour} min</small>`).join('');
+}
+// Each gap → how much of it was a break. A gap that is (almost) all break is not idle time.
+function gapInfo(date, h, gaps){
+  const brs = breaksFor(date).map(breakRange).filter(Boolean);
+  return (gaps || []).map(g => {
+    const mins = Number(g.minutes) || 0;
+    const e = absMin(h, g.end);   // the gap ends inside hour h; it may start in the hour before
+    let brk = 0;
+    if(e != null){ const st = e - mins; brs.forEach(r => { brk += overlapMin(st, e, r[0], r[1]); }); }
+    brk = Math.min(brk, mins);
+    const idle = mins - brk;
+    return { ...g, brk, idle, isBreak: brk > 0 && idle <= (Number(settings.idleThreshold) || 8) };
+  });
+}
+function realGaps(date, h, gaps){ return gapInfo(date, h, gaps).filter(g => !g.isBreak); }
+function gapLinesHtml(date, h, gaps){
+  return gapInfo(date, h, gaps).map(g => g.isBreak
+    ? `<div class="gap-line brk">☕ ${g.start}–${g.end} (${g.minutes} min) · break</div>`
+    : `<div class="gap-line">⚠ ${g.start}–${g.end} (${g.minutes} min${g.brk ? `, incl. ${g.brk} min break` : ''})</div>`).join('');
+}
+function gapPlainText(date, h, gaps){
+  return gapInfo(date, h, gaps).map(g => g.isBreak
+    ? `${g.start}–${g.end} (${g.minutes} min, break)`
+    : `${g.start}–${g.end} (${g.minutes} min${g.brk ? `, incl. ${g.brk} min break` : ''})`).join('; ');
+}
+function shiftDateNow(){ const d = new Date(); if(d.getHours() * 60 + d.getMinutes() < NIGHT_END_MIN) d.setDate(d.getDate() - 1); return dateKeyOf(d); }
+function renderBreaks(){
+  const dateEl = document.getElementById('breakDate');
+  if(!dateEl.value) dateEl.value = selectedDate[mode] || shiftDateNow();
+  const date = dateEl.value;
+  const list = breaksFor(date).map((b, i) => ({ b, i, r: breakRange(b) })).sort((x, y) => (x.r ? x.r[0] : 0) - (y.r ? y.r[0] : 0));
+  const el = document.getElementById('breakList');
+  if(!list.length){ el.innerHTML = `<div class="hint">No breaks for ${escapeHtml(date)}.</div>`; return; }
+  el.innerHTML = list.map(({ b, i, r }) => `<div class="zone-chip" style="justify-content:space-between;"><span>☕ ${escapeHtml(breakText(b))}${r ? ` (${r[1] - r[0]} min)` : ''}</span><button type="button" class="btn ghost" data-break-del="${i}" title="Remove" style="padding:2px 8px;">✕</button></div>`).join('');
+}
+document.getElementById('breakDate').addEventListener('change', renderBreaks);
+document.getElementById('breakForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const date = document.getElementById('breakDate').value;
+  const start = document.getElementById('breakStart').value, end = document.getElementById('breakEnd').value;
+  const label = document.getElementById('breakLabel').value.trim();
+  if(!date || !start || !end) return;
+  if(start === end){ showToast('<b>Start and end are the same</b>'); return; }
+  if(!settings.breaks || typeof settings.breaks !== 'object') settings.breaks = {};
+  (settings.breaks[date] = settings.breaks[date] || []).push({ start, end, ...(label ? { label } : {}) });
+  await saveSettings();
+  document.getElementById('breakStart').value = ''; document.getElementById('breakEnd').value = '';
+  renderBreaks(); renderResult();
+  showToast(`<b>Break added</b><br>${escapeHtml(date)} · ${start}–${end}`);
+});
+document.getElementById('breakList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-break-del]');
+  if(!btn) return;
+  const date = document.getElementById('breakDate').value;
+  const arr = breaksFor(date);
+  arr.splice(Number(btn.dataset.breakDel), 1);
+  if(!arr.length) delete settings.breaks[date];
+  await saveSettings();
+  renderBreaks(); renderResult();
+});
+
+// ---------- result rendering ----------
+let resultSearch = '';            // text typed into "Search" (upper-cased)
+const openHours = new Set();      // hours the user expanded; kept across re-renders
+let openHoursDate = null;
+let attendanceOpen = false, liveOpen = false;
+
+// UPH = items per net working hour. Under 5 net minutes it is too noisy to be meaningful.
+function uphOf(picks, minutes){ return minutes >= 5 ? picks / (minutes / 60) : null; }
+function fmtUph(v){ return v == null ? '—' : String(Math.round(v)); }
+// ---------- lines: "DBT-WRO01001-016" → line "DBT-WRO01001", station "016" ----------
+let resultLine = '';   // selected line filter ('' = all)
+function lineOfStation(z){ const s = String(z || ''); const i = s.lastIndexOf('-'); return i > 0 ? s.slice(0, i) : s; }
+function recLine(r){ return r && r.zones && r.zones.length ? lineOfStation(r.zones[0].zone) : ''; }   // zones are sorted by qty, first = main
+function recHasLine(r, line){ return !line || (!!r && (r.zones || []).some(z => lineOfStation(z.zone) === line)); }
+function opMainLine(day, hours, op){
+  const c = {};
+  hours.forEach(h => { const r = day.data[h] && day.data[h][op]; if(!r) return; (r.zones || []).forEach(z => { const l = lineOfStation(z.zone); c[l] = (c[l] || 0) + (z.qty || 0); }); });
+  let best = '', bv = -1; for(const l in c) if(c[l] > bv){ bv = c[l]; best = l; }
+  return best;
+}
+function linesOfDay(day){
+  const set = new Set();
+  Object.values(day.data || {}).forEach(hr => Object.values(hr).forEach(r => (r.zones || []).forEach(z => { if(z.zone && z.zone !== 'ALL') set.add(lineOfStation(z.zone)); })));
+  return [...set].sort();
+}
+function renderLineSelect(day){
+  const sel = document.getElementById('resultLine');
+  if(!sel) return;
+  const lines = day ? linesOfDay(day) : [];
+  if(resultLine && !lines.includes(resultLine)) resultLine = '';
+  sel.innerHTML = `<option value="">All lines${lines.length ? ` (${lines.length})` : ''}</option>` + lines.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+  sel.value = resultLine;
+}
+
+// Single / multi split of a record (or totals). null when the export had no "Single-item parcel" column.
+function hasSingleData(r){ return !!r && r.singleParcels != null; }
+function singleShare(r){
+  if(!hasSingleData(r)) return null;
+  // share by ITEMS (units of goods), not by parcels
+  const t = (r.singleItems || 0) + (r.multiItems || 0);
+  return t ? (r.singleItems || 0) / t : null;
+}
+// Type of work by items: 'single' (only singles), 'multi' (only multi), 'mix' (both), null (no single/multi data).
+function pureThreshold(){ const v = Number(settings.pureThreshold); return v >= 51 && v <= 100 ? v : 100; }
+function parcelType(r){
+  const sh = singleShare(r);
+  if(sh == null) return null;
+  const p = pureThreshold() / 100 - 1e-9;
+  if(sh >= p) return 'single';
+  if(1 - sh >= p) return 'multi';
+  return 'mix';
+}
+const TYPE_RANK = { single: 0, multi: 1, mix: 2 };
+const TYPE_LABEL = { single: 'Single', multi: 'Multi', mix: 'Mix' };
+function typeRank(t){ return t == null ? 3 : TYPE_RANK[t]; }
+function typeHeadLabel(t){
+  const p = pureThreshold();
+  if(t === 'single') return `Single only (${p === 100 ? '100%' : '≥ ' + p + '%'} single items)`;
+  if(t === 'multi') return `Multi only (${p === 100 ? '100%' : '≥ ' + p + '%'} multi items)`;
+  if(t === 'mix') return 'Mix (single + multi)';
+  return 'No single / multi data';
+}
+function typeBadgeHtml(r){ const t = parcelType(r); return t ? `<span class="ptype ptype-${t}">${TYPE_LABEL[t]}</span>` : ''; }
+function splitTargetsOn(){ return mode === 'packing' && Number(settings.targetSingle) > 0 && Number(settings.targetMulti) > 0; }
+function anyTarget(){ return !!(getTarget() || splitTargetsOn()); }
+// Personal target: time a person would need at the single / multi targets for what they actually packed.
+function targetFor(r){
+  const t = getTarget();
+  if(!splitTargetsOn() || !hasSingleData(r)) return t;
+  const ts = Number(settings.targetSingle), tm = Number(settings.targetMulti);
+  const si = r.singleItems || 0, mi = r.multiItems || 0;
+  if(si + mi <= 0) return t;
+  return (si + mi) / (si / ts + mi / tm);
+}
+function singleCellHtml(r){
+  const sh = singleShare(r);
+  if(sh == null) return '<span class="op-name">—</span>';
+  const sp = Math.round(sh * 100);
+  const title = `Single-item: ${r.singleParcels} parcels / ${Math.round(r.singleItems || 0)} items · Multi-item: ${r.multiParcels} parcels / ${Math.round(r.multiItems || 0)} items`;
+  return `<div class="sgl" title="${escapeHtml(title)}">${typeBadgeHtml(r)}<div class="sgl-bar"><i style="width:${sp}%"></i><i class="m" style="width:${100 - sp}%"></i></div><span><b>S ${sp}%</b> · <span class="m-txt">M ${100 - sp}%</span></span><small>${Math.round(r.singleItems || 0)} / ${Math.round(r.multiItems || 0)} items</small></div>`;
+}
+function singleShortText(r){
+  const sh = singleShare(r);
+  return sh == null ? '' : `S ${Math.round(sh * 100)}% · M ${100 - Math.round(sh * 100)}% (${Math.round(r.singleItems || 0)}/${Math.round(r.multiItems || 0)} items)`;
+}
+function uphClass(v, t = getTarget()){
+  if(!t || v == null) return '';
+  if(v >= t) return 'uph-good';
+  if(v >= t * 0.85) return 'uph-mid';
+  return 'uph-bad';
+}
+function uphBadge(v, t = getTarget()){
+  const title = (t && v != null) ? ` title="${Math.round(v / t * 100)}% of target (${Math.round(t)}/h)"` : '';
+  return `<span class="uph ${uphClass(v, t)}"${title}>${fmtUph(v)}</span>`;
+}
+function fmtHM(min){ const m = Math.round(min || 0); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; }
+function isGapAlert(gapMin){ return false; }   // idle alert removed from Settings
+function operatorTotals(day, hours, op){
+  let picks = 0, minutes = 0, gaps = 0, gapMin = 0, active = 0;
+  let sP = 0, mP = 0, sI = 0, mI = 0, hasS = false;
+  hours.forEach(h => {
+    const r = day.data[h] && day.data[h][op];
+    if(!r) return;
+    picks += r.picks || 0; minutes += r.minutes || 0;
+    if(hasSingleData(r)){ hasS = true; sP += r.singleParcels || 0; mP += r.multiParcels || 0; sI += r.singleItems || 0; mI += r.multiItems || 0; }
+    const rg = realGaps(selectedDate[mode], h, r.gaps);   // pauses inside a break are not idle
+    gaps += rg.length;
+    gapMin += rg.reduce((s, g) => s + g.idle, 0);
+    active++;
+  });
+  const split = hasS ? { singleParcels: sP, multiParcels: mP, singleItems: sI, multiItems: mI } : {};
+  return { picks, minutes, gaps, gapMin, active, uph: uphOf(picks, minutes), ...split };
+}
+function matchesText(op, q){
+  if(!q) return true;
+  return String(op).toUpperCase().includes(q) || nameOf(op).toUpperCase().includes(q);
+}
+function matchesSearch(op){ return matchesText(op, resultSearch); }
+
+// Minutes from the start of the shift date; hours 24+ are the night part after midnight.
+function absMin(h, hhmm){ const m = parseHM(hhmm); return m == null ? null : (h >= 24 ? 1440 : 0) + m; }
+function fmtAbs(m){ const x = ((m % 1440) + 1440) % 1440; return String(Math.floor(x/60)).padStart(2,'0') + ':' + String(x%60).padStart(2,'0'); }
+function opPlain(op){ const n = nameOf(op); return n ? `${n} (${op})` : op; }
+
+// Per person: last scan, scans in the latest hour, shift total.
+function liveRows(day, hours, ops){
+  let ref = null;
+  const rows = ops.map(op => {
+    let last = null, total = 0;
+    hours.forEach(h => {
+      const r = day.data[h] && day.data[h][op];
+      if(!r) return;
+      total += r.picks || 0;
+      const m = absMin(h, r.lastTime);
+      if(m != null && (last == null || m > last)) last = m;
+    });
+    if(last != null && (ref == null || last > ref)) ref = last;
+    return { op, last, total };
+  }).filter(r => r.last != null);
+  return { rows, ref };
+}
+const STOP_MIN = 30;   // no scan for this long = stopped
+function liveStatus(idle){
+  const pause = Math.max(1, Number(settings.idleThreshold) || 8);
+  return idle <= pause ? 'work' : (idle < STOP_MIN ? 'pause' : 'stop');
+}
+
+function renderLive(day, hours, ops){
+  const el = document.getElementById('liveNow');
+  const { rows, ref } = liveRows(day, hours, ops);
+  if(!rows.length || ref == null){ el.innerHTML = ''; return; }
+  const refHour = Math.floor(ref / 60);   // 0–47
+  rows.forEach(r => {
+    r.idle = ref - r.last;
+    r.st = liveStatus(r.idle);
+    const h = refHour;   // same key as day.hours (24+ for after midnight)
+    const rr = day.data[h] && day.data[h][r.op];
+    r.thisHour = rr ? (rr.picks || 0) : 0;
+  });
+  rows.sort((a, b) => b.idle - a.idle || a.op.localeCompare(b.op));
+  const n = { work:0, pause:0, stop:0 };
+  rows.forEach(r => n[r.st]++);
+  const lastAt = settings.lastImportAt && settings.lastImportAt[mode];
+  const agoMin = lastAt ? Math.round((Date.now() - lastAt) / 60000) : null;
+  const ago = agoMin == null ? '' : (agoMin < 1 ? 'just now' : agoMin < 60 ? `${agoMin} min ago` : `${Math.floor(agoMin/60)}h ${agoMin%60}m ago`);
+  const stale = agoMin != null && agoMin >= 60;
+  const pause = Math.max(1, Number(settings.idleThreshold) || 8);
+  const stLabel = { work:'Working', pause:'Paused', stop:'Stopped' };
+  el.innerHTML = `<section class="attendance-panel"><details class="attendance-dropdown" id="liveDetails"${liveOpen ? ' open' : ''}>
+    <summary><span>Right now</span><span class="live-counts">
+        <span class="live-chip st-work" title="last scan ≤ ${pause} min before the newest data"><span class="d"></span>${n.work} working</span>
+        <span class="live-chip st-pause" title="${pause + 1}–${STOP_MIN - 1} min without a scan"><span class="d"></span>${n.pause} paused</span>
+        <span class="live-chip st-stop" title="${STOP_MIN}+ min without a scan"><span class="d"></span>${n.stop} stopped</span>
+      </span></summary>
+    <div class="attendance-content">
+      <div class="live-meta">data up to <b>${fmtAbs(ref)}</b>${(() => { const b = breaksFor(selectedDate[mode]).find(x => { const r = breakRange(x); return r && ref >= r[0] && ref < r[1]; }); return b ? ` · <span class="brk-badge">☕ ${escapeHtml(breakText(b))} — break now</span>` : ''; })()}${ago ? ` · last import ${stale ? `<span class="stale-warn">⚠ ${ago} — copy fresh data from TMS</span>` : ago}` : ''}</div>
+      <div class="live-scroll"><table class="live-table">
+        <thead><tr><th>Operator</th><th>Status</th><th class="r">Last scan</th><th class="r">No scan for</th><th class="r">${hourLabel(refHour)}</th><th class="r">Shift total</th></tr></thead>
+        <tbody>${rows.map(r => `<tr class="st-${r.st}"><td>${opLabelHtml(r.op)}</td><td><span class="live-chip st-${r.st}"><span class="d"></span>${stLabel[r.st]}</span></td><td class="r">${fmtAbs(r.last)}</td><td class="r idle">${r.idle} min</td><td class="r">${Math.round(r.thisHour)}</td><td class="r">${Math.round(r.total)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </details></section>`;
+  document.getElementById('liveDetails').addEventListener('toggle', e => { liveOpen = e.target.open; });
+}
+
+
+// ---------- Import tab: loaded hours (export / delete each hour) ----------
+function renderHourList(){
+  const el = document.getElementById('hourList');
+  if(!el) return;
+  const days = currentDays();
+  const sd = selectedDate[mode];
+  const day = sd && days[sd];
+  const hours = day ? [...day.hours].filter(h => day.data[h]).sort((a, b) => a - b) : [];
+  if(!hours.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  const unit = MODE_LABELS[mode].unitCap.toLowerCase();
+  el.style.display = '';
+  el.innerHTML = `<div class="batch-head"><span>Loaded hours · ${escapeHtml(sd)} · ${hours.length}</span>`
+    + `<button type="button" class="exp" data-hours-export-all="1" title="One Excel file, one sheet per hour">⬇ Export every hour</button></div>`
+    + hours.map(h => {
+        const recs = Object.entries(day.data[h]).filter(([op]) => !isExcluded(op)).map(([, r]) => r);
+        const units = recs.reduce((s, r) => s + (r.picks || 0), 0);
+        return `<div class="batch-row"><span class="bname">${hourLabel(h)}</span>`
+          + `<span class="bmeta">${recs.length} people · ${Math.round(units)} ${unit}</span>`
+          + `<span class="bacts"><button type="button" class="exp" data-hour-export="${h}">⬇ Excel</button>`
+          + `<button type="button" data-hour-delete="${h}">✕ Delete</button></span></div>`;
+      }).join('');
+}
+document.getElementById('hourList').addEventListener('click', e => {
+  if(e.target.closest('[data-hours-export-all]')){ exportHours(null); return; }
+  const exp = e.target.closest('[data-hour-export]');
+  if(exp){ exportHours([Number(exp.dataset.hourExport)]); return; }
+  const del = e.target.closest('[data-hour-delete]');
+  if(del) deleteHour(Number(del.dataset.hourDelete));
+});
+
+const openDetails = new Set();   // "hour|operator" rows whose breakdown is open; kept across re-renders
+function renderResult(){
+  teamCache = null;
+  renderHourList();
+  const wrap = document.getElementById('resultTableWrap');
+  const summaryWrap = document.getElementById('resultSummary');
+  const attendance = document.getElementById('operatorAttendance');
+  const days = currentDays();
+  const sd = selectedDate[mode];
+  const unitLabel = MODE_LABELS[mode].unitCap;
+  const unitLower = unitLabel.toLowerCase();
+  const target = getTarget();
+  const gapAlert = 0;   // idle alert removed
+  if(!sd || !days[sd]){
+    wrap.innerHTML = '<div class="empty-state">No data — import file(s) on the "Import" tab</div>';
+    summaryWrap.innerHTML = ''; attendance.innerHTML = '';
+    document.getElementById('liveNow').innerHTML = '';
+    return;
+  }
+  if(openHoursDate !== sd){ openHours.clear(); openDetails.clear(); openHoursDate = sd; }
+  const day = days[sd];
+  const hours = [...day.hours].sort((a, b) => a - b);
+  if(mode === 'packing') renderLineSelect(day);
+  const legendEl = document.getElementById('resultLegend');
+  if(legendEl){
+    const uphNote = `<span>· <b>UPH</b> = ${unitLower} per net working hour</span>`;
+    legendEl.innerHTML = (anyTarget() && colorMode === 'target')
+      ? `<span><b>${unitLabel}</b> and <b>UPH</b> colored vs the target${splitTargetsOn() ? ' (personal, from single / multi)' : ''}:</span>
+         <span><span class="sw" style="background:#63BE7B"></span>target reached</span>
+         <span><span class="sw" style="background:#FFEB84"></span>85–99% of target</span>
+         <span><span class="sw" style="background:#F8696B"></span>below 85%</span>${uphNote}`
+      : `<span><span class="sw" style="background:#F8696B"></span>lowest result in this hour</span>
+         <span><span class="sw" style="background:#FFEB84"></span>average</span>
+         <span><span class="sw" style="background:#63BE7B"></span>highest result in this hour</span>${uphNote}<span>· ${anyTarget() ? '<b>UPH</b> colored vs the target' : 'set a target in Settings to color vs target'}</span>`;
+  }
+  const lineSort = mode === 'packing' && sortBy === 'line';
+  const mainLine = {};
+  if(lineSort) day.operatorOrder.forEach(op => { mainLine[op] = opMainLine(day, hours, op); });
+  const typeSort = mode === 'packing' && sortBy === 'type';
+  const dayType = {};
+  if(typeSort) day.operatorOrder.forEach(op => { dayType[op] = parcelType(operatorTotals(day, hours, op)); });
+  const byMetric = (a, b) => {
+    if(lineSort){ const l = (mainLine[a] || '~').localeCompare(mainLine[b] || '~'); if(l) return l; }
+    if(typeSort){ const d = typeRank(dayType[a]) - typeRank(dayType[b]); if(d) return d; }
+    const va = getOperatorSortValue(day, hours, a), vb = getOperatorSortValue(day, hours, b);
+    const d = sortBy === 'target' ? colorCmp(va, vb) : (sortDirection === 'desc' ? vb - va : va - vb);
+    return d || a.localeCompare(b);
+  };
+  const allOps = visibleOps([...day.operatorOrder]).sort(byMetric);   // everyone (minus excluded)
+  const ops = allOps.filter(matchesSearch)                            // narrowed by search
+    .filter(op => !resultLine || hours.some(h => recHasLine(day.data[h] && day.data[h][op], resultLine)));   // and by line
+  const totalsByOp = {};
+  allOps.forEach(op => { totalsByOp[op] = operatorTotals(day, hours, op); });
+
+  if(hours.length === 0 || allOps.length === 0){
+    wrap.innerHTML = '<div class="empty-state">No data for this date</div>';
+    summaryWrap.innerHTML = ''; attendance.innerHTML = '';
+    document.getElementById('liveNow').innerHTML = '';
+    return;
+  }
+
+  // ----- summary (whole day, not affected by search) -----
+  let totalPicks = 0, totalMin = 0, totalGaps = 0, below = 0, bigGaps = 0;
+  let daySP = 0, dayMP = 0, dayHasS = false;
+  const targetOn = anyTarget();
+  const showSingle = mode === 'packing';
+  const NC = showSingle ? 9 : 8;
+  allOps.forEach(op => {
+    const t = totalsByOp[op];
+    totalPicks += t.picks; totalMin += t.minutes; totalGaps += t.gaps;
+    if(hasSingleData(t)){ dayHasS = true; daySP += t.singleItems || 0; dayMP += t.multiItems || 0; }
+    const tt = targetFor(t);
+    if(tt && t.uph != null && t.uph < tt) below++;
+    if(isGapAlert(t.gapMin)) bigGaps++;
+  });
+  // people with at least one red reason in their "?" — shown as "Need attention"
+  const attention = new Set(allOps.filter(op => whyReasons(op).day.some(x => x.sev === 'bad')));
+  summaryWrap.innerHTML = `
+    <div class="stat"><div class="num mono">${Math.round(totalPicks)}</div><div class="lbl">Total ${unitLower}</div></div>
+    <div class="stat"><div class="num mono">${allOps.length}</div><div class="lbl">Operators</div></div>
+    <div class="stat"><div class="num mono">${fmtUph(uphOf(totalPicks, totalMin))}</div><div class="lbl">Average UPH</div></div>
+    ${showSingle && dayHasS && (daySP + dayMP) ? `<div class="stat" title="${Math.round(daySP)} items from single-item parcels / ${Math.round(dayMP)} items from multi-item parcels"><div class="num mono">${Math.round(daySP / (daySP + dayMP) * 100)}%</div><div class="lbl">Single-item (items)</div></div>` : ''}
+    ${showSingle && dayHasS ? (() => { const c = { single: 0, multi: 0, mix: 0 }; allOps.forEach(op => { const t = parcelType(totalsByOp[op]); if(t) c[t]++; }); return `<div class="stat" title="People by type of work for the whole shift (by items)"><div class="num mono"><span style="color:var(--accent)">${c.single}</span> · <span style="color:var(--red)">${c.multi}</span> · <span style="color:var(--yellow)">${c.mix}</span></div><div class="lbl">Single · Multi · Mix</div></div>`; })() : ''}
+    ${targetOn ? `<div class="stat"><div class="num mono" style="color:var(--red)">${below}</div><div class="lbl">Below target${splitTargetsOn() ? ` (S ${settings.targetSingle} / M ${settings.targetMulti})` : ` (${target}/h)`}</div></div>` : ''}
+    <div class="stat"><div class="num mono">${totalGaps}</div><div class="lbl">Gaps found</div></div>
+    <div class="stat" title="People with a red reason in their “?” (hover the ? next to an ID)"><div class="num mono" style="color:var(--red)">${attention.size}</div><div class="lbl">Need attention</div></div>
+    ${gapAlert ? `<div class="stat"><div class="num mono" style="color:var(--red)">${bigGaps}</div><div class="lbl">Idle ≥ ${gapAlert} min / day</div></div>` : ''}
+  `;
+
+  renderLive(day, hours, allOps);
+
+  // rank = position in the current sort (shown in attendance and hour details)
+  const rankOf = {};
+  allOps.forEach((op, i) => { rankOf[op] = i + 1; });
+
+  // ----- attendance -----
+  const attendanceRows = ops.map(op => {
+    let workedHours = 0;
+    const cells = hours.map(h => {
+      const rec = day.data[h] && day.data[h][op];
+      if(!rec) return `<td class="off" title="No records for ${hourLabel(h)}">—</td>`;
+      workedHours++;
+      const zones = Array.isArray(rec.zones) ? rec.zones.map(z => z.zone).filter(Boolean) : [];
+      const stationLabel = zones.length ? zones.join(', ') : 'record exists';
+      return `<td class="worked" title="${escapeHtml(stationLabel)} · ${Math.round(rec.picks || 0)} ${unitLower}">✓ <small>${Math.round(rec.picks || 0)}</small></td>`;
+    }).join('');
+    return `<tr><td><span class="attendance-number">${rankOf[op]}.</span> ${opLabelHtml(op)}${showSingle && totalsByOp[op] ? ' ' + typeBadgeHtml(totalsByOp[op]) : ''}${whyBtnHtml(op, null, attention.has(op))}</td>${cells}<td class="attendance-total">${workedHours}/${hours.length}</td></tr>`;
+  }).join('');
+  attendance.innerHTML = `<section class="attendance-panel"><details class="attendance-dropdown" id="attendanceDetails"${attendanceOpen ? ' open' : ''}><summary><span>Operator attendance by hour</span><span class="attendance-note">${ops.length} operators · ${hours.length} hourly intervals</span></summary><div class="attendance-content"><div class="attendance-head"><span class="attendance-note">✓ = has records · — = no records · number = ${unitLower} in that hour</span></div><div class="attendance-scroll"><table class="attendance-table"><thead><tr><th>Operator</th>${hours.map(h => `<th>${hourLabel(h)}</th>`).join('')}<th>Hours active</th></tr></thead><tbody>${attendanceRows}</tbody></table></div></div></details></section>`;
+  document.getElementById('attendanceDetails').addEventListener('toggle', e => { attendanceOpen = e.target.open; });
+
+  // ----- hourly table (each hour collapses) -----
+  if(ops.length === 0){
+    wrap.innerHTML = `<div class="empty-state">No one matches${resultSearch ? ` “${escapeHtml(resultSearch)}”` : ''}${resultLine ? ` on line ${escapeHtml(resultLine)}` : ''}</div>`;
+    return;
+  }
+  let html = `<div class="hour-controls"><button type="button" class="btn ghost" data-hours="expand">＋ Expand all hours</button><button type="button" class="btn ghost" data-hours="collapse">− Collapse all hours</button><button type="button" class="btn" data-hours-export-all="1" title="One Excel file, one sheet per hour">⬇ Export every hour</button></div>`;
+  html += `<table><thead><tr><th>Hour</th><th>Operator</th><th>${unitLabel}</th><th>UPH</th>${showSingle ? '<th title="Share of items (units): from single-item parcels (S) vs multi-item parcels (M)">Single / Multi</th>' : ''}<th>${MODE_TEXT[mode].zoneCol}</th><th>Net min.</th><th>Time (first–last)</th><th>Gaps</th></tr></thead>`;
+  hours.forEach(h => {
+    // Only people who really have records in this hour, sorted by the selected metric.
+    const opsForHour = ops
+      .filter(op => day.data[h] && day.data[h][op] && recHasLine(day.data[h][op], resultLine))
+      .sort((a, b) => {
+        if(lineSort){ const l = (recLine(day.data[h][a]) || '~').localeCompare(recLine(day.data[h][b]) || '~'); if(l) return l; }
+        if(typeSort){ const d = typeRank(parcelType(day.data[h][a])) - typeRank(parcelType(day.data[h][b])); if(d) return d; }
+        const valueA = getOperatorHourSortValue(day, h, a);
+        const valueB = getOperatorHourSortValue(day, h, b);
+        const difference = sortBy === 'target' ? colorCmp(valueA, valueB) : (sortDirection === 'desc' ? valueB - valueA : valueA - valueB);
+        return difference || a.localeCompare(b);
+      });
+    if(!opsForHour.length) return;
+    const rowsForHour = opsForHour.map(op => day.data[h][op]);
+    const picksVals = rowsForHour.filter(r => r.picks > 0).map(r => r.picks);
+    const minP = picksVals.length ? Math.min(...picksVals) : 0;
+    const maxP = picksVals.length ? Math.max(...picksVals) : 0;
+    const hourPicks = rowsForHour.reduce((s, r) => s + (r.picks || 0), 0);
+    const hourMin = rowsForHour.reduce((s, r) => s + (r.minutes || 0), 0);
+    const hourBelow = targetOn ? rowsForHour.filter(r => { const u = uphOf(r.picks, r.minutes), tt = targetFor(r); return tt && u != null && u < tt; }).length : 0;
+    const hS = rowsForHour.reduce((s, r) => s + (r.singleItems || 0), 0), hM = rowsForHour.reduce((s, r) => s + (r.multiItems || 0), 0);
+    const hourSingleTxt = showSingle && (hS + hM) ? ` · single ${Math.round(hS / (hS + hM) * 100)}%` : '';
+    const isOpen = resultSearch ? true : openHours.has(h);   // while searching, show matches right away
+    html += `<tbody class="hour-group${isOpen ? '' : ' collapsed'}" data-hour="${h}">`;
+    html += `<tr class="hour-head" data-toggle-hour="${h}"><td colspan="${NC}"><span class="hour-caret">${isOpen ? '−' : '＋'}</span>${hourLabel(h)}<span class="hour-meta">${opsForHour.length} people · ${Math.round(hourPicks)} ${unitLower} · avg UPH ${fmtUph(uphOf(hourPicks, hourMin))}${hourSingleTxt}${targetOn ? ` · ${hourBelow} below target` : ''}${breaksInHour(sd, h).map(b => ` · <span class="brk-badge">☕ ${escapeHtml(breakText(b))}</span>`).join('')}</span><span class="hour-actions"><button type="button" data-hour-export="${h}" title="Download this hour as Excel">⬇ Excel</button><button type="button" class="del" data-hour-delete="${h}" title="Remove this hour from the results">✕ Delete</button></span></td></tr>`;
+    let curLine;   // undefined: the first row always opens a group
+    const groupOf = lineSort ? recLine : typeSort ? parcelType : null;
+    opsForHour.forEach(op => {
+      const r = day.data[h][op];
+      if(groupOf && groupOf(r) !== curLine){
+        curLine = groupOf(r);
+        const lr = opsForHour.map(o => day.data[h][o]).filter(x => groupOf(x) === curLine);
+        const lp = lr.reduce((s2, x) => s2 + (x.picks || 0), 0), lm = lr.reduce((s2, x) => s2 + (x.minutes || 0), 0);
+        const ls = lr.reduce((s2, x) => s2 + (x.singleItems || 0), 0), lmu = lr.reduce((s2, x) => s2 + (x.multiItems || 0), 0);
+        const gLabel = lineSort ? (curLine || 'no line') : typeHeadLabel(curLine);
+        const gCls = lineSort ? 'line-head' : `line-head type-head t-${curLine || 'none'}`;
+        html += `<tr class="${gCls}"><td colspan="${NC}">▸ ${escapeHtml(gLabel)}<span class="hour-meta">${lr.length} people · ${Math.round(lp)} ${unitLower} · avg UPH ${fmtUph(uphOf(lp, lm))}${(ls + lmu) ? ` · single ${Math.round(ls / (ls + lmu) * 100)}%` : ''}</span></td></tr>`;
+      }
+      const pvt = packedVsTarget(r.picks, r.minutes, targetFor(r));
+      const picksColor = pvt ? pvt.css : (r.picks > 0 ? colorForRelative(r.picks, minP, maxP) : 'transparent');
+      const picksTitle = pvt ? ` title="${pvt.pct}% of target (${Math.round(targetFor(r))}/h)"` : '';
+      const timeSpan = (r.firstTime && r.lastTime) ? `${r.firstTime}–${r.lastTime}` : '—';
+      const zonesTxt = (r.zones && r.zones.length && !(r.zones.length === 1 && r.zones[0].zone === 'ALL'))
+        ? r.zones.map(z => z.zone).join(', ')
+        : '—';
+      const gapHtml = gapLinesHtml(sd, h, r.gaps) || '—';
+      const hourlyBreakdown = hours.map(hh => {
+        const hr = day.data[hh] && day.data[hh][op];
+        const brk = breakBadgeHtml(sd, hh);
+        const chipCls = `op-hour-chip${brk ? ' has-break' : ''}`;
+        if(!hr) return `<div class="${chipCls}"><span>${hourLabel(hh)}</span>${brk}<strong>— ${unitLower}</strong><small>No records</small><small class="op-gap-summary">Gap: —</small></div>`;
+        const gi = gapInfo(sd, hh, hr.gaps);
+        const real = gi.filter(g => !g.isBreak);
+        const gapCount = real.length;
+        const gapMinutes = real.reduce((sum, g) => sum + g.idle, 0);
+        const gapDetails = gi.length
+          ? `<small class="op-gap-detail">${gi.map(g => g.isBreak ? `☕ ${g.start}–${g.end} (${g.minutes} min) break` : `${g.start}–${g.end} (${g.minutes} min${g.brk ? `, incl. ${g.brk} break` : ''})`).join('<br>')}</small>`
+          : '';
+        return `<div class="${chipCls}"><span>${hourLabel(hh)}</span>${brk}<strong>${Math.round(hr.picks)} ${unitLower}</strong><small>UPH ${uphBadge(uphOf(hr.picks, hr.minutes), targetFor(hr))}${splitTargetsOn() && hasSingleData(hr) ? ` · target ${Math.round(targetFor(hr))}` : ''}</small>${showSingle && singleShare(hr) != null ? `<small>Single ${singleShortText(hr)}</small>` : ''}<small>Net ${fmt1(hr.minutes)} min</small><small class="op-gap-summary">Gap: ${gapCount} · ${gapMinutes} min</small>${gapDetails}</div>`;
+      }).join('');
+      const t = totalsByOp[op];
+      const dk = h + '|' + op, dOpen = openDetails.has(dk);
+      html += `<tr${r.lowConf ? ' class="low-conf"' : ''}>
+        <td class="mono"></td><td style="white-space:nowrap;"><button type="button" class="operator-expand" aria-expanded="${dOpen}" data-op-details="1" data-dk="${escapeHtml(dk)}"><span class="op-sign">${dOpen ? '－' : '＋'}</span> ${opLabelHtml(op)}</button>${whyBtnHtml(op, h, attention.has(op))}</td>
+        <td><span class="cell-rate" style="background:${picksColor};color:#0b1220;"${picksTitle}>${Math.round(r.picks)}</span></td>
+        <td>${uphBadge(uphOf(r.picks, r.minutes), targetFor(r))}${splitTargetsOn() && hasSingleData(r) ? `<span class="tgt-note">target ${Math.round(targetFor(r))}</span>` : ''}</td>
+        ${showSingle ? `<td>${singleCellHtml(r)}</td>` : ''}
+        <td class="mono" style="font-size:12px;">${zonesTxt}</td>
+        <td class="mono">${fmt1(r.minutes)}${r.lowConf ? ' *' : ''}</td>
+        <td class="mono">${timeSpan}</td>
+        <td>${gapHtml}</td>
+      </tr>
+      <tr class="operator-details-row"${dOpen ? '' : ' hidden'}><td colspan="${NC}"><div class="operator-details"><div class="operator-details-head"><strong>${opLabelHtml(op)} · rank ${rankOf[op]} of ${allOps.length}</strong><span>Total for selected date: ${Math.round(t.picks)} ${unitLower} · UPH ${uphBadge(t.uph, targetFor(t))}${targetFor(t) ? ` · target ${Math.round(targetFor(t))}/h` : ''}${showSingle && singleShare(t) != null ? ` · single ${singleShortText(t)}` : ''} · net ${fmtHM(t.minutes)}</span></div><div class="operator-hour-grid">${hourlyBreakdown}</div><div class="warn-slot" data-op="${escapeHtml(op)}"></div></div></td></tr>`;
+    });
+    html += `</tbody>`;
+  });
+  html += `</table><div class="hint">* — only 1 event in this hour, net minutes can't be calculated. UPH = ${unitLower} ÷ net working hours; shown as — when there are fewer than 5 net minutes.</div>`;
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.operator-details-row:not([hidden]) .warn-slot').forEach(fillWarnSlot);   // warnings box is built only when a row is open
+}
+
+// Clicks inside the hourly table: expand/collapse all hours, one hour, or one operator's breakdown.
+document.getElementById('resultTableWrap').addEventListener('click', e => {
+  const expAll = e.target.closest('[data-hours-export-all]');
+  if(expAll){ exportHours(null); return; }
+  const expOne = e.target.closest('[data-hour-export]');
+  if(expOne){ exportHours([Number(expOne.dataset.hourExport)]); return; }
+  const delOne = e.target.closest('[data-hour-delete]');
+  if(delOne){ deleteHour(Number(delOne.dataset.hourDelete)); return; }
+  const allBtn = e.target.closest('[data-hours]');
+  if(allBtn){
+    const expand = allBtn.dataset.hours === 'expand';
+    document.querySelectorAll('#resultTableWrap .hour-group').forEach(g => {
+      const h = Number(g.dataset.hour);
+      g.classList.toggle('collapsed', !expand);
+      if(expand) openHours.add(h); else openHours.delete(h);
+      const caret = g.querySelector('.hour-caret');
+      if(caret) caret.textContent = expand ? '−' : '＋';
+    });
+    return;
+  }
+  const head = e.target.closest('[data-toggle-hour]');
+  if(head){
+    const g = head.closest('.hour-group');
+    const nowOpen = !g.classList.toggle('collapsed');
+    const h = Number(g.dataset.hour);
+    if(nowOpen) openHours.add(h); else openHours.delete(h);
+    const caret = g.querySelector('.hour-caret');
+    if(caret) caret.textContent = nowOpen ? '−' : '＋';
+    return;
+  }
+  const button = e.target.closest('[data-op-details]');
+  if (!button) return;
+  const row = button.closest('tr');
+  const detailsRow = row && row.nextElementSibling;
+  if (!detailsRow || !detailsRow.classList.contains('operator-details-row')) return;
+  const opening = detailsRow.hidden;
+  detailsRow.hidden = !opening;
+  button.setAttribute('aria-expanded', String(opening));
+  const sign = button.querySelector('.op-sign');
+  if(sign) sign.textContent = opening ? '－' : '＋';
+  if(button.dataset.dk){ if(opening) openDetails.add(button.dataset.dk); else openDetails.delete(button.dataset.dk); }
+  if(opening) fillWarnSlot(detailsRow.querySelector('.warn-slot'));
+});
+// Warnings box inside an operator's breakdown: add / remove / fill from a suggestion / open the employee card.
+document.getElementById('resultTableWrap').addEventListener('click', async e => {
+  const box = e.target.closest('.warn-box');
+  if(!box) return;
+  const op = box.dataset.warnOp;
+  const fill = e.target.closest('[data-warn-fill]');
+  if(fill){
+    box.querySelector('.warn-reason').value = WARN_REASONS[KIND_REASON[fill.dataset.warnFill] ?? 4];
+    box.querySelector('.warn-note').value = fill.dataset.warnText;
+    box.querySelector('.warn-note').focus();
+    return;
+  }
+  if(e.target.closest('[data-card]')){ showCard(op); return; }
+  const del = e.target.closest('[data-warn-del]');
+  if(del){
+    if(!confirm(`Remove this warning for ${op}?`)) return;
+    await deleteWarning(op, del.dataset.warnDel);
+    renderResult(); renderWarnJournal();
+    return;
+  }
+  if(e.target.closest('[data-warn-add]')){
+    const reason = box.querySelector('.warn-reason').value;
+    const note = box.querySelector('.warn-note').value.trim();
+    await addWarning(op, reason, note);
+    renderResult(); renderWarnJournal();
+    showToast(`<b>Warning added</b><br>${escapeHtml(op)} · ${escapeHtml(selectedDate[mode] || '')} · ${escapeHtml(reason)}`);
+  }
+});
+document.getElementById('resultTableWrap').addEventListener('keydown', async e => {
+  if(e.key === 'Enter' && e.target.classList.contains('warn-note')) e.target.closest('.warn-box').querySelector('[data-warn-add]').click();
+});
+
+// ---------- per-hour export / delete ----------
+function zonesTextOf(r){ return (r.zones && r.zones.length && !(r.zones.length===1 && r.zones[0].zone==='ALL')) ? r.zones.map(z=>z.zone).join(', ') : ''; }
+function hourSheetName(h){ return hourLabel(h).replace(/:/g, '.') + (h >= 24 ? ' (+1)' : ''); }   // ":" is not allowed in sheet names
+function styleHeaderRow(ws){
+  ws.getRow(1).eachCell(c=>{ c.fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF242A35'} }; c.font = { name:'Arial', bold:true, color:{argb:'FFEDEFF3'} }; });
+}
+function addHourSheet(wb, day, h, ops){
+  const ws = wb.addWorksheet(hourSheetName(h));
+  ws.columns = [
+    { header:'Operator', key:'op', width:16 },
+    { header:'Name', key:'name', width:24 },
+    { header:MODE_LABELS[mode].unitCap, key:'picks', width:10 },
+    { header:'UPH', key:'uph', width:8 },
+    ...(mode === 'packing' ? [
+      { header:'Line', key:'line', width:16 },
+      { header:'Target UPH', key:'target', width:11 },
+      { header:'Single items', key:'sP', width:13 },
+      { header:'Multi items', key:'mP', width:12 },
+      { header:'Single %', key:'sPct', width:10 },
+      { header:'Type', key:'ptype', width:9 },
+    ] : []),
+    { header:MODE_TEXT[mode].zoneCol, key:'zones', width:26 },
+    { header:'Net minutes', key:'minutes', width:13 },
+    { header:'Time (first–last)', key:'time', width:18 },
+    { header:'Gaps', key:'gapCount', width:7 },
+    { header:'Idle minutes', key:'gapMin', width:13 },
+    { header:'Gap details', key:'gaps', width:44 },
+  ];
+  styleHeaderRow(ws);
+  const list = ops.filter(op => day.data[h] && day.data[h][op])
+    .sort((a, b) => (day.data[h][b].picks || 0) - (day.data[h][a].picks || 0) || a.localeCompare(b));
+  const vals = list.map(op => day.data[h][op].picks).filter(v => v > 0);
+  const minP = vals.length ? Math.min(...vals) : 0, maxP = vals.length ? Math.max(...vals) : 0;
+  let sumP = 0, sumM = 0;
+  list.forEach(op => {
+    const r = day.data[h][op];
+    const u = uphOf(r.picks, r.minutes);
+    sumP += r.picks || 0; sumM += r.minutes || 0;
+    const row = ws.addRow({
+      op, name: nameOf(op),
+      picks: Math.round(r.picks),
+      uph: u == null ? '' : Math.round(u),
+      line: recLine(r),
+      target: targetFor(r) ? Math.round(targetFor(r)) : '',
+      sP: hasSingleData(r) ? Math.round(r.singleItems || 0) : '',
+      mP: hasSingleData(r) ? Math.round(r.multiItems || 0) : '',
+      sPct: singleShare(r) == null ? '' : Math.round(singleShare(r) * 100) + '%',
+      ptype: parcelType(r) ? TYPE_LABEL[parcelType(r)] : '',
+      zones: zonesTextOf(r),
+      minutes: Math.round(r.minutes*10)/10,
+      time: (r.firstTime && r.lastTime) ? `${r.firstTime}–${r.lastTime}` : '—',
+      gapCount: realGaps(selectedDate[mode], h, r.gaps).length,
+      gapMin: realGaps(selectedDate[mode], h, r.gaps).reduce((s, g) => s + g.idle, 0),
+      gaps: gapPlainText(selectedDate[mode], h, r.gaps),
+    });
+    row.eachCell(c => { c.font = { name:'Arial' }; });
+    const pvt = packedVsTarget(r.picks, r.minutes, targetFor(r));
+    if(r.picks > 0) row.getCell(3).fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF' + (pvt ? pvt.hex : colorForRelativeHex(r.picks, minP, maxP))} };
+  });
+  const tot = ws.addRow({ op:'TOTAL', name:`${list.length} people`, picks: Math.round(sumP), uph: uphOf(sumP, sumM) == null ? '' : Math.round(uphOf(sumP, sumM)), minutes: Math.round(sumM*10)/10 });
+  tot.eachCell(c => { c.font = { name:'Arial', bold:true }; });
+  ws.views = [{ state:'frozen', ySplit:1 }];
+}
+// hoursList = null → every hour of the selected date, one sheet each
+async function exportHours(hoursList){
+  const days = currentDays();
+  const sd = selectedDate[mode];
+  if(!sd || !days[sd]){ alert('No data for the selected date'); return; }
+  const day = days[sd];
+  const hours = (hoursList || [...day.hours]).filter(h => day.data[h]).sort((a, b) => a - b);
+  const ops = visibleOps(day.operatorOrder);
+  if(!hours.length){ alert('No hours to export'); return; }
+  const wb = new ExcelJS.Workbook();
+  hours.forEach(h => addHourSheet(wb, day, h, ops));
+  const buf = await wb.xlsx.writeBuffer();
+  const tag = MODE_LABELS[mode].fileTag;
+  const name = hours.length === 1
+    ? `${tag}_${sd}_${String(hours[0] % 24).padStart(2,'0')}-00.xlsx`
+    : `${tag}_${sd}_all-hours.xlsx`;
+  saveAs(new Blob([buf], { type:'application/octet-stream' }), name);
+}
+
+// Same date/hour placement as mergeBuckets (00:00–04:59 continues the previous date's shift).
+function placeOf(ts, dateSet){
+  const dKey = dateKeyOf(ts), hour = hourOf(ts);
+  if(hour <= 4){ const pd = prevDateKey(dKey); if(dateSet.has(pd)) return { date: pd, hour: hour + 24 }; }
+  return { date: dKey, hour };
+}
+async function deleteHour(h){
+  const days = currentDays();
+  const sd = selectedDate[mode];
+  const day = sd && days[sd];
+  if(!day || !day.data[h]) return;
+  const people = Object.keys(day.data[h]).length;
+  if(!confirm(`Delete ${hourLabel(h)} (${sd}) from ${MODE_LABELS[mode].modeName} results? ${people} operator record(s) in this hour will be removed.`)) return;
+  let removedParcels = 0;
+  if(mode === 'preship'){
+    // Pre-ship results are rebuilt from the parcel list, so the parcels of this hour are removed.
+    const store = state.preship.parcels || {};
+    const dateSet = new Set(Object.values(store).filter(r => isZoneAllowed(r[2])).map(r => dateKeyOf(new Date(r[1] * 1000))));
+    Object.keys(store).forEach(k => {
+      const p = placeOf(new Date(store[k][1] * 1000), dateSet);
+      if(p.date === sd && p.hour === h){ delete store[k]; removedParcels++; }
+    });
+    rebuildPreshipDays();
+  } else {
+    delete day.data[h];
+    day.hours = day.hours.filter(x => x !== h);
+    day.operatorOrder = day.operatorOrder.filter(op => day.hours.some(x => day.data[x] && day.data[x][op]));
+    if(!day.hours.length) delete days[sd];
+  }
+  openHours.delete(h);
+  await saveDays();
+  refreshDateSelector();
+  renderResult();
+  renderBatchList();
+  showToast(`<b>${hourLabel(h)} deleted</b>${mode === 'preship' ? `<br>${removedParcels} parcels removed. If the next TMS paste still contains them, they come back.` : '<br>Import that hour again to bring it back.'}`);
+}
+
+// ---------- export ----------
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const days = currentDays();
+  const sd = selectedDate[mode];
+  if(!sd || !days[sd]){ alert('No data for the selected date'); return; }
+  const day = days[sd];
+  const hours = [...day.hours].sort((a,b)=>a-b);
+  const ops = visibleOps(day.operatorOrder);
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Efficiency');
+  const unitLabel = MODE_LABELS[mode].unitCap;
+  ws.columns = [
+    { header:'Hour', key:'hour', width:16 },
+    { header:'Operator', key:'op', width:16 },
+    { header:unitLabel, key:'picks', width:10 },
+    { header:'UPH', key:'uph', width:8 },
+    ...(mode === 'packing' ? [
+      { header:'Line', key:'line', width:16 },
+      { header:'Target UPH', key:'target', width:11 },
+      { header:'Single %', key:'sPct', width:10 },
+      { header:'Single / Multi items', key:'sm', width:20 },
+      { header:'Type', key:'ptype', width:9 },
+    ] : []),
+    { header:MODE_TEXT[mode].zoneCol, key:'zones', width:26 },
+    { header:'Net minutes', key:'minutes', width:14 },
+    { header:'Time (first–last)', key:'time', width:24 },
+    { header:'Gaps', key:'gaps', width:44 },
+  ];
+  ws.getRow(1).font = { name:'Arial', bold:true };
+  ws.getRow(1).eachCell(c=>{ c.fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF242A35'} }; c.font = { name:'Arial', bold:true, color:{argb:'FFEDEFF3'} }; });
+
+  hours.forEach(h=>{
+    const headRow = ws.addRow({ hour: hourLabel(h) + breaksInHour(sd, h).map(b => ` · ☕ ${breakText(b)}`).join('') });
+    ws.mergeCells(headRow.number, 1, headRow.number, ws.columns.length);
+    headRow.getCell(1).font = { name:'Arial', bold:true };
+    headRow.getCell(1).fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FFE0E0E0'} };
+
+    const opsForHour = ops.filter(op => day.data[h] && day.data[h][op]);
+    const rowsForHour = opsForHour.map(op=>day.data[h][op]);
+    const picksVals = rowsForHour.filter(r=>r && r.picks>0).map(r=>r.picks);
+    const minP = picksVals.length ? Math.min(...picksVals) : 0;
+    const maxP = picksVals.length ? Math.max(...picksVals) : 0;
+
+    opsForHour.forEach(op=>{
+      const r = day.data[h][op];
+      const row = ws.addRow({
+        hour:'', op,
+        picks: Math.round(r.picks),
+        uph: uphOf(r.picks, r.minutes) == null ? '' : Math.round(uphOf(r.picks, r.minutes)),
+        line: recLine(r),
+        target: targetFor(r) ? Math.round(targetFor(r)) : '',
+        sPct: singleShare(r) == null ? '' : Math.round(singleShare(r) * 100) + '%',
+        sm: hasSingleData(r) ? `${Math.round(r.singleItems || 0)} / ${Math.round(r.multiItems || 0)}` : '',
+        ptype: parcelType(r) ? TYPE_LABEL[parcelType(r)] : '',
+        zones: (r.zones && r.zones.length && !(r.zones.length===1 && r.zones[0].zone==='ALL')) ? r.zones.map(z=>z.zone).join(', ') : '',
+        minutes: Math.round(r.minutes*10)/10,
+        time: (r.firstTime&&r.lastTime)?`${r.firstTime}–${r.lastTime}`:'—',
+        gaps: gapPlainText(sd, h, r.gaps)
+      });
+      row.eachCell(c=>{ c.font = { name:'Arial' }; });
+      if(r.picks>0){
+        const pvt = packedVsTarget(r.picks, r.minutes, targetFor(r));
+        const hex = pvt ? pvt.hex : colorForRelativeHex(r.picks, minP, maxP);
+        row.getCell(3).fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF'+hex} };
+      }
+    });
+  });
+
+  // ---------- Rating sheet: per-operator totals across all loaded hours for this date ----------
+  const rating = ops.map(op=>{
+    let totalPicks=0, totalMinutes=0, totalGaps=0, totalGapMinutes=0, hoursWorked=0;
+    let sP=0, mP=0, sI=0, mI=0, hasS=false;
+    hours.forEach(h=>{
+      const r = day.data[h] && day.data[h][op];
+      if(r && r.picks>0){
+        totalPicks += r.picks;
+        totalMinutes += r.minutes;
+        const rg = realGaps(sd, h, r.gaps);
+        totalGaps += rg.length;
+        totalGapMinutes += rg.reduce((s,g)=>s+g.idle,0);
+        hoursWorked++;
+        if(hasSingleData(r)){ hasS=true; sP+=r.singleParcels||0; mP+=r.multiParcels||0; sI+=r.singleItems||0; mI+=r.multiItems||0; }
+      }
+    });
+    const split = hasS ? { singleParcels:sP, multiParcels:mP, singleItems:sI, multiItems:mI } : {};
+    return { op, totalPicks, totalMinutes, totalGaps, totalGapMinutes, hoursWorked, ...split };
+  }).sort((a,b)=>b.totalPicks-a.totalPicks);
+
+  const wsRating = wb.addWorksheet('Rating');
+  wsRating.columns = [
+    { header:'Rank', key:'rank', width:8 },
+    { header:'Operator', key:'op', width:16 },
+    { header:unitLabel, key:'picks', width:12 },
+    { header:'UPH', key:'uph', width:8 },
+    ...(mode === 'packing' ? [
+      { header:'Main line', key:'line', width:16 },
+      { header:'Target UPH', key:'target', width:11 },
+      { header:'Single %', key:'sPct', width:10 },
+      { header:'Single / Multi items', key:'sm', width:20 },
+      { header:'Type', key:'ptype', width:9 },
+    ] : []),
+    { header:'Net hours (minutes)', key:'nethours', width:22 },
+    { header:'Hours worked', key:'hoursWorked', width:14 },
+    { header:'Gaps', key:'gaps', width:16 },
+  ];
+  wsRating.getRow(1).font = { name:'Arial', bold:true };
+  wsRating.getRow(1).eachCell(c=>{ c.fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF242A35'} }; c.font = { name:'Arial', bold:true, color:{argb:'FFEDEFF3'} }; });
+
+  const ratingPicksVals = rating.filter(r=>r.totalPicks>0).map(r=>r.totalPicks);
+  const ratingMinP = ratingPicksVals.length ? Math.min(...ratingPicksVals) : 0;
+  const ratingMaxP = ratingPicksVals.length ? Math.max(...ratingPicksVals) : 0;
+
+  rating.forEach((r,i)=>{
+    const totalMinRounded = Math.round(r.totalMinutes);
+    const netHoursDecimal = Math.round((r.totalMinutes/60)*10)/10;
+    const row = wsRating.addRow({
+      rank: i+1,
+      op: r.op,
+      picks: Math.round(r.totalPicks),
+      uph: uphOf(r.totalPicks, r.totalMinutes) == null ? '' : Math.round(uphOf(r.totalPicks, r.totalMinutes)),
+      line: opMainLine(day, hours, r.op),
+      target: targetFor(r) ? Math.round(targetFor(r)) : '',
+      sPct: singleShare(r) == null ? '' : Math.round(singleShare(r) * 100) + '%',
+      sm: hasSingleData(r) ? `${Math.round(r.singleItems || 0)} / ${Math.round(r.multiItems || 0)}` : '',
+        ptype: parcelType(r) ? TYPE_LABEL[parcelType(r)] : '',
+      nethours: `${netHoursDecimal} (${totalMinRounded} min)`,
+      hoursWorked: r.hoursWorked,
+      gaps: `${r.totalGaps} (${Math.round(r.totalGapMinutes)} min)`,
+    });
+    row.eachCell(c=>{ c.font = { name:'Arial' }; });
+    if(r.totalPicks>0){
+      const pvt = packedVsTarget(r.totalPicks, r.totalMinutes, targetFor(r));
+      const hex = pvt ? pvt.hex : colorForRelativeHex(r.totalPicks, ratingMinP, ratingMaxP);
+      row.getCell(3).fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FF'+hex} };
+    }
+  });
+
+  // ---------- Warnings sheet: the whole journal ----------
+  const allWarn = Object.entries(settings.warnings || {}).flatMap(([op, arr]) => (arr || []).map(w => ({ op, ...w })))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.at || 0) - (a.at || 0));
+  if(allWarn.length){
+    const wsW = wb.addWorksheet('Warnings');
+    wsW.columns = [
+      { header:'Date', key:'date', width:12 }, { header:'Operator', key:'op', width:16 }, { header:'Name', key:'name', width:24 },
+      { header:'Process', key:'proc', width:11 }, { header:'Reason', key:'reason', width:26 }, { header:'Note', key:'note', width:60 },
+    ];
+    styleHeaderRow(wsW);
+    allWarn.forEach(w => wsW.addRow({ date: w.date, op: w.op, name: nameOf(w.op), proc: MODE_LABELS[w.mode] ? MODE_LABELS[w.mode].modeName : '', reason: w.reason, note: w.note || '' }).eachCell(c => { c.font = { name:'Arial' }; }));
+  }
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type:'application/octet-stream' });
+  const fileTag = MODE_LABELS[mode].fileTag;
+  saveAs(blob, `${fileTag}_${sd}.xlsx`);
+});
+
+
+/* ---------- advanced sorting ---------- */
+let sortDirection = localStorage.getItem('outboundapp:sortDirection') === 'asc' ? 'asc' : 'desc';
+let sortBy = ['target','picks','uph','minutes','gaps','gapmin','single','line','type'].includes(localStorage.getItem('outboundapp:sortBy')) ? localStorage.getItem('outboundapp:sortBy') : 'picks';
+
+const sortBySelect = document.getElementById('sortBy');
+const sortDescButton = document.getElementById('sortDescBtn');
+const sortAscButton = document.getElementById('sortAscBtn');
+if (sortBySelect) sortBySelect.value = sortBy;
+
+// Color sort: always worst first — red, then yellow, then green (the lowest % of target on top). No data at the bottom.
+function colorCmp(a, b){
+  if(a < 0 && b < 0) return 0;
+  if(a < 0) return 1;
+  if(b < 0) return -1;
+  return a - b;
+}
+function updateSortButtons() {
+  const colorSort = sortBy === 'target';
+  [sortDescButton, sortAscButton].forEach(b => { b.disabled = colorSort; b.style.opacity = colorSort ? .4 : ''; b.title = colorSort ? 'Color sort is always red → yellow → green' : ''; });
+  sortDescButton.classList.toggle(
+    'active',
+    sortDirection === 'desc'
+  );
+
+  sortAscButton.classList.toggle(
+    'active',
+    sortDirection === 'asc'
+  );
+}
+
+// % of target (same number that decides green / yellow / red). No target → falls back to UPH, too few minutes → -1.
+function targetPctOf(rec, picks, minutes){
+  if(colorMode !== 'target') return picks || 0;   // colors = lowest → highest packed
+  const t = targetFor(rec), u = uphOf(picks || 0, minutes || 0);
+  if(!t) return u == null ? -1 : u;
+  const v = u != null ? u : (picks || 0);
+  return picks > 0 ? v / t * 100 : -1;
+}
+function getOperatorSortValue(day, hours, operator) {
+  const t = operatorTotals(day, hours, operator);
+  switch (sortBy) {
+    case 'minutes': return t.minutes;
+    case 'gaps': return t.gaps;
+    case 'gapmin': return t.gapMin;
+    case 'uph': return t.uph == null ? -1 : t.uph;
+    case 'single': { const sh = singleShare(t); return sh == null ? -1 : sh; }
+    case 'target': return targetPctOf(t, t.picks, t.minutes);
+    case 'picks':
+    default: return t.picks;
+  }
+}
+
+function getOperatorHourSortValue(day, hour, operator) {
+  const r = day.data[hour]?.[operator];
+  if (!r) return 0;
+  switch (sortBy) {
+    case 'minutes': return r.minutes || 0;
+    case 'gaps': return realGaps(selectedDate[mode], hour, r.gaps).length;
+    case 'gapmin': return realGaps(selectedDate[mode], hour, r.gaps).reduce((s, g) => s + g.idle, 0);
+    case 'uph': { const u = uphOf(r.picks || 0, r.minutes || 0); return u == null ? -1 : u; }
+    case 'single': { const sh = singleShare(r); return sh == null ? -1 : sh; }
+    case 'target': return targetPctOf(r, r.picks, r.minutes);
+    case 'picks':
+    default: return r.picks || 0;
+  }
+}
+
+document.getElementById('resultSearch').addEventListener('input', e => {
+  resultSearch = e.target.value.trim().toUpperCase();
+  renderResult();
+});
+
+document.getElementById('resultLine').addEventListener('change', e => { resultLine = e.target.value; renderResult(); });
+
+sortBySelect.addEventListener('change', () => {
+  sortBy = sortBySelect.value;
+  try { localStorage.setItem('outboundapp:sortBy', sortBy); } catch(e) {}
+  if (sortBy === 'type') { sortDirection = 'asc'; try { localStorage.setItem('outboundapp:sortDirection', 'asc'); } catch(e) {} }
+  updateSortButtons();
+  renderResult();
+});
+
+sortDescButton.addEventListener('click', () => {
+  sortDirection = 'desc';
+  try { localStorage.setItem('outboundapp:sortDirection', sortDirection); } catch(e) {}
+  updateSortButtons();
+  renderResult();
+});
+
+sortAscButton.addEventListener('click', () => {
+  sortDirection = 'asc';
+  try { localStorage.setItem('outboundapp:sortDirection', sortDirection); } catch(e) {}
+  updateSortButtons();
+  renderResult();
+});
+
+updateSortButtons();
+
+
+
+// ---------- color theme (background picked from a palette; "Reset" returns the default dark) ----------
+const THEME_COLOR_KEY = 'outboundapp:themeColor';
+const DEFAULT_BG = '#14171d';
+function hexToRgb(hex){
+  const m = String(hex || '').match(/^#?([0-9a-f]{6})$/i);
+  if(!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixRgb(a, b, t){ return a.map((v, i) => v + (b[i] - v) * t); }
+function applyThemeColor(hex){
+  const st = document.body.style;
+  const rgb = hexToRgb(hex);
+  const picker = document.getElementById('themeColor');
+  if(!rgb){
+    // default dark theme exactly as designed
+    ['--bg', '--panel', '--panel-2', '--line'].forEach(v => st.removeProperty(v));
+    document.body.dataset.theme = 'dark';
+    if(picker) picker.value = DEFAULT_BG;
+  } else {
+    const light = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 > 0.55;
+    document.body.dataset.theme = light ? 'light' : 'dark';   // light background → dark text
+    const W = [255, 255, 255], K = [0, 0, 0];
+    const set = (k, c) => st.setProperty(k, `rgb(${c.map(Math.round).join(',')})`);
+    set('--bg', rgb);
+    if(light){ set('--panel', mixRgb(rgb, W, .6)); set('--panel-2', mixRgb(rgb, K, .04)); set('--line', mixRgb(rgb, K, .14)); }
+    else { set('--panel', mixRgb(rgb, W, .05)); set('--panel-2', mixRgb(rgb, W, .10)); set('--line', mixRgb(rgb, W, .18)); }
+    if(picker) picker.value = '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  document.querySelectorAll('.theme-swatch').forEach(b => b.classList.toggle('active', (b.dataset.color || '') === (rgb ? String(hex).toLowerCase() : '')));
+}
+function saveThemeColor(hex){
+  try{ if(hex) localStorage.setItem(THEME_COLOR_KEY, hex); else localStorage.removeItem(THEME_COLOR_KEY); }catch(e){}
+}
+const themePop = document.getElementById('themePop');
+document.getElementById('themeBtn').addEventListener('click', e => { e.stopPropagation(); themePop.hidden = !themePop.hidden; });
+document.addEventListener('click', e => { if(!themePop.hidden && !e.target.closest('#themePop')) themePop.hidden = true; });
+document.getElementById('themeColor').addEventListener('input', e => { applyThemeColor(e.target.value); saveThemeColor(e.target.value); });
+themePop.querySelectorAll('.theme-swatch').forEach(b => b.addEventListener('click', () => {
+  const c = b.dataset.color || null;
+  applyThemeColor(c); saveThemeColor(c);
+}));
+document.getElementById('themeReset').addEventListener('click', () => { applyThemeColor(null); saveThemeColor(null); });
+try{ applyThemeColor(localStorage.getItem(THEME_COLOR_KEY)); }
+catch(e){ applyThemeColor(null); }
+
+document.getElementById('set-cleanopen').addEventListener('change', async e => {
+  settings.cleanOnOpen = e.target.checked;
+  await saveSettings();
+  showToast(settings.cleanOnOpen ? 'Results will be cleared each time the tracker is opened' : 'Results are kept between openings');
+});
+
+// "Start clean on every open": drop all loaded results, keep settings / names / excluded people.
+async function clearAllResultsOnOpen(){
+  state.packing.days = {};
+  state.preship = { days: {}, parcels: {}, batches: [] };
+  await storageSet(MODE_STORAGE_KEY.packing, JSON.stringify({}));
+  await storageSet(MODE_STORAGE_KEY.preship, JSON.stringify({}));
+  await bigSet(PRESHIP_PARCELS_KEY, JSON.stringify({}));
+  await storageSet(PRESHIP_BATCHES_KEY, JSON.stringify([]));
+}
+
+function parseHM(v){ const m = String(v||'').match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1])*60 + Number(m[2]) : null; }
+
+// ---------- author ----------
+const AUTHOR = { name: 'Yevhenii Yezhov', id: 'POL083124' };
+
+// ---------- init ----------
+async function init(){
+  await loadState();
+  if(settings.cleanOnOpen){ try{ await clearAllResultsOnOpen(); }catch(e){} }
+  document.getElementById('set-cleanopen').checked = !!settings.cleanOnOpen;
+  document.getElementById('set-idle').value = settings.idleThreshold;
+  document.getElementById('set-target-single').value = Number(settings.targetSingle) || '';
+  document.getElementById('set-target-multi').value = Number(settings.targetMulti) || '';
+  document.getElementById('set-pure').value = pureThreshold();
+  if(!settings.targetByMode || typeof settings.targetByMode !== 'object') settings.targetByMode = {};
+  if(settings.targetUph && settings.targetByMode.packing == null) settings.targetByMode.packing = settings.targetUph;   // older versions had one target
+  if(!settings.names || typeof settings.names !== 'object') settings.names = {};
+  if(!settings.names[AUTHOR.id]) settings.names[AUTHOR.id] = AUTHOR.name;   // the author is always known by name
+  document.getElementById('namesInput').value = namesToText();
+  updateNamesUi();
+  if(!Array.isArray(settings.excludedOperators)) settings.excludedOperators = [];
+  renderExcludeList();
+  if(!settings.breaks || typeof settings.breaks !== 'object') settings.breaks = {};
+  if(!settings.warnings || typeof settings.warnings !== 'object') settings.warnings = {};
+  renderWarnJournal();
+  let savedMode = 'packing';
+  try{ savedMode = localStorage.getItem('outboundapp:mode') || 'packing'; }catch(e){}
+  setMode(savedMode);   // also refreshes date, zones and result
+}
+init();
+</script>
+</body>
+</html>
