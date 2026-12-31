@@ -2953,5 +2953,143 @@ async function init(){
 }
 init();
 </script>
+  
+<script>
+(() => {
+    const VERSION = "1.0.0";
+    const CHECK_INTERVAL = 60000;
+    let postponedVersion = "";
+    let checking = false;
+
+    const badge = document.createElement("div");
+    badge.style.cssText = `
+        position:fixed;
+        bottom:10px;
+        right:15px;
+        color:#94a3b8;
+        background:#111827;
+        padding:6px 12px;
+        border-radius:8px;
+        font:12px Arial;
+        z-index:99998;
+        cursor:pointer;
+    `;
+    badge.textContent = "Version " + VERSION;
+    badge.title = "Check for updates";
+    document.body.appendChild(badge);
+
+    async function checkUpdate(manual = false) {
+        if (checking) return;
+        checking = true;
+
+        try {
+            const response = await fetch(
+                "./version.json?t=" + Date.now(),
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) throw new Error("Network error");
+
+            const data = await response.json();
+
+            if (!data.version || data.version === VERSION) {
+                if (manual) alert("You have the latest version.");
+                return;
+            }
+
+            badge.textContent = "Update available: " + data.version;
+            badge.style.color = "#4ade80";
+
+            if (postponedVersion === data.version && !manual) return;
+            if (document.getElementById("tracker-update")) return;
+
+            const panel = document.createElement("div");
+            panel.id = "tracker-update";
+
+            panel.style.cssText = `
+                position:fixed;
+                bottom:45px;
+                right:20px;
+                width:320px;
+                max-width:calc(100vw - 40px);
+                background:#17212b;
+                color:white;
+                padding:20px;
+                border:1px solid #334155;
+                border-radius:14px;
+                box-shadow:0 10px 40px #0008;
+                font:14px Arial;
+                z-index:999999;
+            `;
+
+            panel.innerHTML = `
+                <div style="color:#60a5fa;font-size:12px">
+                    OUTBOUND TRACKER
+                </div>
+
+                <h2 style="margin:12px 0">
+                    Update available
+                </h2>
+
+                <p id="tracker-update-version"></p>
+
+                <p style="color:#94a3b8">
+                    A new version is ready.
+                    Save or export your results before updating.
+                </p>
+
+                <div style="display:flex;gap:10px;margin-top:18px">
+                    <button id="tracker-later"
+                        style="flex:1;padding:10px;border:0;
+                        border-radius:8px;background:#334155;
+                        color:white;cursor:pointer">
+                        Later
+                    </button>
+
+                    <button id="tracker-install"
+                        style="flex:1;padding:10px;border:0;
+                        border-radius:8px;background:#2563eb;
+                        color:white;cursor:pointer">
+                        Update now
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(panel);
+
+            panel.querySelector("#tracker-update-version")
+                .textContent = "v" + VERSION + " → v" + data.version;
+
+            panel.querySelector("#tracker-later").onclick = () => {
+                postponedVersion = data.version;
+                panel.remove();
+            };
+
+            panel.querySelector("#tracker-install").onclick = () => {
+                if (!confirm(
+                    "Updating reloads the program. Unsaved results may be lost. Continue?"
+                )) return;
+
+                const url = new URL(location.href);
+                url.searchParams.set("v", data.version);
+                url.searchParams.set("t", Date.now());
+                location.replace(url.href);
+            };
+
+        } catch (error) {
+            console.log("Update check failed:", error);
+            if (manual) alert("Unable to check for updates.");
+        } finally {
+            checking = false;
+        }
+    }
+
+    badge.onclick = () => checkUpdate(true);
+
+    setInterval(checkUpdate, CHECK_INTERVAL);
+    checkUpdate();
+})();
+</script>
+
 </body>
 </html>
